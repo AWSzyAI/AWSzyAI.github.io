@@ -62,7 +62,8 @@
 ### 2026-12-05 首页脑模型替换为本人 5T 真实脑素材，并新增 5T 切片 × 114 脑区 3D 融合页
 
 - **主页整脑替换（分色功能模块 × 视觉发生与丘脑中继通路）**：`scripts/build-homepage-modules.py` 从 `assets/brain-atlas/atlas-data.json.gz` 提取并压缩生成 `assets/brain/human-brain-modules.json.gz`（约 634 KB），`assets/brain-mesh.js` 采用分通道深度渲染与 Fresnel 轮廓高光：分脑叶微色差半透明皮层外壳 + 平滑靛蓝半透明小脑/脑干 + 完整「双侧眼球 → 视网膜 → 视神经/视交叉/视束 → 丘脑 → ★LGN / ★MGN」视觉通路 + 海马/杏仁核/内嗅皮层/纹状体/NAc/松果体/SCN/下丘脑/垂体分色高亮与精准引导线标注；保留 `human-brain.json`、`human-brain-lite.json`、`surface.svg` 静态回退并同步重绘 `assets/brain/card-mri.png`。
-- **新增 3D 融合交互页**：`brain-atlas.html`（入口位于首页左侧 Hero 区「5T 切片 × 114 脑区图谱 ↗」、脑图工具栏及页尾「个人工具」）。将 114 个 3D 结构网格、玻璃脑外壳与 160³ 真实 5T T1 体数据拆分为外部 gzip 压缩静态资源 `assets/brain-atlas/atlas-data.json.gz`（4.17 MB）与 `assets/brain-atlas/t1-volume-160.raw.gz`（1.95 MB），在浏览器端用 `DecompressionStream('gzip')` 并行懒加载解压，保留四级解剖层级树、左右皮层独立开关、玻璃脑/皮层透明度调节、Shift+拖/滚轮/双击切片三面交汇及点击脑区自动切到中心功能。
+- **新增 3D 融合交互页**：`brain-atlas.html`（入口位于首页左侧 Hero 区「5T 切片 × 114 脑区图谱 ↗」、脑图工具栏及页尾「个人工具」）。将 114 个 3D 结构网格、玻璃脑外壳与 160³ 真实 5T T1 体数据拆分为外部 gzip 压缩静态资源 `assets/brain-atlas/atlas-data.json.gz`（4.23 MB）与 `assets/brain-atlas/t1-volume-160.raw.gz`（1.94 MB），在浏览器端用 `DecompressionStream('gzip')` 并行懒加载解压，保留四级解剖层级树、左右皮层独立开关、玻璃脑/皮层透明度调节、Shift+拖/滚轮/双击切片三面交汇及点击脑区自动切到中心功能。
+- **AC–PC 与正中矢状面刚体校正**：对 114 个 3D 结构与 160³ T1 体数据应用纯刚体 $SO(3)$ 旋转校正（消除扫描仪原始头位偏斜 `yaw=+9.87°, roll=+5.52°, pitch=+10.51°`），体数据重采样至以 AC–PC 为中心的 `[-111.3, 111.3]` mm 正交网格，使 X/Y/Z 三正交切面笔直对称；同步重生成首页 `assets/brain/human-brain-modules.json.gz`（661.7 KB）并更新 `assets/brain-mesh.js` 中 9 处解剖标注坐标。
 - **脱敏检查**：公开仓库不含医院名称、原始 DICOM 编号或本地磁盘路径。
 
 ### 2026-11-18 脑机交互原型：实物照片 + 原动画

@@ -145,7 +145,7 @@ const meshList = [], byId = {}, chks = {}, byBranch = {}, leafRows = [];
 const branchChks = {}, topChks = {};
 let shellMesh = null, lastHi = null;
 let volData = null, pSag = null, pCor = null, pAx = null;
-let NX = 160, NY = 160, NZ = 160, XMIN = -114, YMIN = -94, ZMIN = -118, SX = 222, SY = 222, SZ = 222;
+let NX = 160, NY = 160, NZ = 160, XMIN = -111.3, YMIN = -111.3, ZMIN = -111.3, SX = 222.6, SY = 222.6, SZ = 222.6;
 
 function syncAllParents(){
   Object.values(branchChks).forEach(({chk, ids}) => {
@@ -520,7 +520,7 @@ const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
 let downPos = null;
 renderer.domElement.addEventListener('pointerdown', e => downPos = [e.clientX, e.clientY]);
 renderer.domElement.addEventListener('pointerup', e => {
-  if(!downPos || Math.hypot(e.clientX - downPos[0], e.clientY - downPos[1]) > 5) return;
+  if(e.shiftKey || !downPos || Math.hypot(e.clientX - downPos[0], e.clientY - downPos[1]) > 5) return;
   mouse.x = (e.clientX / innerWidth) * 2 - 1;
   mouse.y = -(e.clientY / innerHeight) * 2 + 1;
   ray.setFromCamera(mouse, camera);
