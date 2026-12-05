@@ -114,7 +114,7 @@ details[open]>summary>.arrow{transform:rotate(90deg)}
       <div id="recipe-msg" style="margin-top:5px;font-size:10.5px;color:#94A3B8;line-height:1.35">支持按中文名、英文名或 ID 匹配脑区，并可自定义颜色/透明度/视角/切片。</div>
     </div>
   </details>
-  <input id="search" type="text" placeholder="搜索：视交叉上核 / 外膝体 / 内膝体 / 海马 / 垂体...">
+  <input id="search" type="text" placeholder="搜索：压后皮层 / RSC / dmPFC / 角回 / BA29 / V1 / NAc...">
   <div id="tree"></div>
 </div>
 <div id="pick"><h3 id="p-cn"></h3><div class="en" id="p-en"></div><div class="v" id="p-vol"></div></div>
@@ -165,7 +165,7 @@ const l2 = new THREE.DirectionalLight(0x77aaff, 0.55); l2.position.set(-220, -18
 let MESHES = [], SHELL = null, TREE = [], VOL_META = null;
 const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
 const meshList = [], byId = {}, chks = {}, byBranch = {}, leafRows = [];
-const branchChks = {}, topChks = {};
+const branchChks = {}, topChks = {}, allDetails = [];
 let shellMesh = null, sMat = null, lastHi = null;
 let volData = null, pSag = null, pCor = null, pAx = null;
 let NX = 160, NY = 160, NZ = 160, XMIN = -111.3, YMIN = -111.3, ZMIN = -111.3, SX = 222.6, SY = 222.6, SZ = 222.6;
@@ -353,10 +353,77 @@ async function init() {
       byBranch[item.branch].push(item);
     });
 
+// Comprehensive Neuroscience Alias Dictionary (DKT anatomical <-> Functional / Brodmann / Network names)
+const REGION_ALIASES = [
+  ['isthmuscingulate', '压后皮层 rsc retrosplenial ba29 ba30 扣带峡部 场景建设 dmn dmn-p'],
+  ['posteriorcingulate', '后扣带皮层 pcc ba23 ba31 默认模式网络 dmn dmn-p'],
+  ['precuneus', '楔前叶 ba7 图式记忆 全局视角 默认模式网络 dmn dmn-p'],
+  ['medialorbitofrontal', '腹内侧前额叶 vmpfc 喙内侧前额叶 rmpfc mpfc ba10 ba11 自我评价 价值中心 内侧眶额叶 dmn dmn-a'],
+  ['lateralorbitofrontal', '外侧眶额叶 lofc ofc ba47 逆转学习 眶额叶'],
+  ['rostralanteriorcingulate', '吻侧前扣带回 膝下扣带回 racc sgacc pgacc acc ba24 ba25 ba32 前扣带回 dmn dmn-a'],
+  ['caudalanteriorcingulate', '背侧前扣带回 dacc mcc acc ba24 ba32 突显网络 sn 定向注意力'],
+  ['superiorfrontal', '背内侧前额叶 dmpfc mpfc 额上回内侧 额上后回 psfg sma 辅助运动区 ba8 ba9 ba10 dmn dmn-a'],
+  ['rostralmiddlefrontal', '背外侧前额叶 dlpfc ba46 ba9 ba10 中央执行网络 额顶网络 cen fpn'],
+  ['caudalmiddlefrontal', '背外侧前额叶 dlpfc fef 额叶眼动区 ba6 ba8 ba9 cen fpn'],
+  ['parsopercularis', '腹外侧前额叶 vlpfc broca 布罗卡区 ba44 额下回 抑制性动作控制'],
+  ['parstriangularis', '腹外侧前额叶 vlpfc broca 布罗卡区 ba45 额下回'],
+  ['parsorbitalis', '腹外侧前额叶 vlpfc ba47 额下回'],
+  ['inferiorparietal', '角回 ag 顶下小叶 ipl ba39 ba40 情景模拟 情景记忆 额顶网络 fpn cen dmn dmn-p'],
+  ['supramarginal', '缘上回 smg 顶下小叶 ipl ba40 wernicke 韦尼克区'],
+  ['superiorparietal', '后顶叶区 ppc 顶上小叶 spl ba7 中央执行网络 cen fpn'],
+  ['insula', '前脑岛 后脑岛 脑岛 aic pi insula 突显网络 sn 痛觉 内感受'],
+  ['hippocampus', '海马 前海马 后海马 ahc dhp mtl 内侧颞叶 papez dmn dmn-v 记忆'],
+  ['parahippocampal', '海马旁回 海马旁皮质 phc mtl 内侧颞叶 dmn dmn-v 场景'],
+  ['entorhinal', '内嗅皮层 ec prc 嗅周皮质 mtl 内侧颞叶 网格细胞 dmn dmn-v'],
+  ['amygdala', '杏仁核 基底外侧杏仁核 bla 中央杏仁核 cea 恐惧 情绪 边缘系统'],
+  ['accumbens', '伏隔核 nac 腹侧纹状体 奖赏中心 多巴胺'],
+  ['caudate', '尾状核 dc 背侧纹状体 纹状体 基底节'],
+  ['putamen', '壳核 dcp 背侧纹状体 纹状体 基底节'],
+  ['pallidum', '苍白球 gp gpe gpi 基底节'],
+  ['thalamus', '丘脑 感觉中继站 间脑'],
+  ['precentral', '初级运动皮层 m1 中央前回 ba4 躯体运动网络 smn'],
+  ['postcentral', '初级体感皮层 s1 躯体感觉皮层 中央后回 ba1 ba2 ba3 躯体运动网络 smn'],
+  ['pericalcarine', '初级视觉皮层 v1 距状沟 纹状皮层 ba17 视觉网络'],
+  ['cuneus', '楔叶 v2 v3 视觉皮层 ba18 ba19'],
+  ['lingual', '舌回 lg 视觉皮层 ba18 ba19'],
+  ['fusiform', '梭状回 ffa 面孔识别区 ba37'],
+  ['transversetemporal', '初级听觉皮层 a1 颞横回 heschl ba41 ba42'],
+  ['superiortemporal', '颞上回 stg wernicke 韦尼克区 ba22 听觉语言'],
+  ['middletemporal', '颞中回 mtg ba21 语义记忆'],
+  ['inferiortemporal', '颞下回 itg ba20 物体识别'],
+  ['temporalpole', '颞极 tp ba38 语义记忆 概念表征'],
+  ['pineal', '松果体 褪黑素 昼夜节律 epiphysis'],
+  ['pituitary', '垂体 垂体柄 脑垂体 hypophysis 内分泌'],
+  ['hypothalamus', '下丘脑 体温 睡眠 节律 自主神经'],
+  ['mammillary', '乳头体 papez 记忆环路'],
+  ['fornix', '穹窿 前联合 papez 海马输出'],
+  ['scn', '视交叉上核 scn 生物钟 主起搏器'],
+  ['lgn', '外侧膝状体 外膝体 lgn 视觉中继'],
+  ['mgn', '内侧膝状体 内膝体 mgn 听觉中继'],
+  ['vta', '腹侧被盖区 vta 多巴胺 奖赏通路'],
+  ['gi', '巨细胞网状核 gi 脑干 延髓 运动起始'],
+  ['retina', '视网膜 间脑发生 视觉通路'],
+  ['eyeball', '眼球 玻璃体 眼睛'],
+  ['optic', '视神经 视交叉 视束 视觉通路'],
+  ['brain-stem', '脑干 中脑 脑桥 延髓'],
+  ['cerebellum', '小脑 运动协调'],
+  ['cc_', '胼胝体 左右半球连合纤维 corpus callosum'],
+  ['ventricle', '脑室 侧脑室 第三脑室 第四脑室 脑脊液 csf']
+];
+function getRegionAliases(item){
+  const key = (item.en + ' ' + item.cn).toLowerCase();
+  const hits = [];
+  REGION_ALIASES.forEach(([k, al]) => { if(key.includes(k)) hits.push(al); });
+  if(item.hemi === 'L') hits.push('左 left lh');
+  if(item.hemi === 'R') hits.push('右 right rh');
+  return hits.join(' ');
+}
+
     // Build Hierarchical Tree UI
     const treeEl = document.getElementById('tree');
     TREE.forEach(top => {
       const d1 = document.createElement('details'); d1.className = 'lvl1'; if(top.open) d1.open = true;
+      allDetails.push(d1);
       const topIds = [];
       top.children.forEach(ch => (byBranch[ch.id] || []).forEach(it => topIds.push(it.id)));
 
@@ -374,6 +441,7 @@ async function init() {
         const items = byBranch[ch.id] || [];
         if(!items.length) return;
         const d2 = document.createElement('details'); d2.className = 'lvl2'; if(ch.open) d2.open = true;
+        allDetails.push(d2);
         const ids = items.map(it => it.id);
         const s2 = document.createElement('summary');
         s2.innerHTML = `<span class="arrow">▸</span><input type="checkbox" checked onclick="event.stopPropagation()"><span>${ch.label}</span><span class="cnt">${items.length}</span>`;
@@ -388,7 +456,8 @@ async function init() {
         const box = document.createElement('div'); box.className = 'leaves';
         items.forEach(item => {
           const row = document.createElement('div'); row.className = 'leaf';
-          row.dataset.q = (item.cn + ' ' + item.en + ' ' + ch.label + ' ' + top.label).toLowerCase();
+          item.aliases = getRegionAliases(item);
+          row.dataset.q = (item.cn + ' ' + item.en + ' ' + item.aliases + ' ' + (item.note || '') + ' ' + ch.label + ' ' + top.label).toLowerCase();
           const vtxt = item.isAnchor ? '锚点' : `${item.vol.toFixed(2)} mL`;
           row.innerHTML = `<div class="leaf-l"><input type="checkbox" ${item.defOn?'checked':''}><span class="dot" style="background:${item.color}"></span><span class="leaf-name" title="${item.cn} (${item.en})">${item.cn}</span></div><span class="vol">${vtxt}</span>`;
           const chk = row.querySelector('input');
@@ -413,11 +482,21 @@ async function init() {
     };
 
     document.getElementById('search').oninput = e => {
-      const q = e.target.value.trim().toLowerCase();
+      const raw = e.target.value.trim().toLowerCase();
+      const toks = raw ? raw.split(/[\s,，、/+]+/).filter(Boolean) : [];
+      const d1Hits = new Set(), d2Hits = new Set();
       leafRows.forEach(({row, d1, d2}) => {
-        const hit = !q || row.dataset.q.includes(q);
+        const hit = !toks.length || toks.every(t => row.dataset.q.includes(t));
         row.style.display = hit ? 'flex' : 'none';
-        if(q && hit){ d1.open = true; d2.open = true; }
+        if(hit){ d1Hits.add(d1); d2Hits.add(d2); }
+      });
+      allDetails.forEach(d => {
+        if(!toks.length){ d.style.display = ''; }
+        else {
+          const show = d1Hits.has(d) || d2Hits.has(d);
+          d.style.display = show ? '' : 'none';
+          if(show) d.open = true;
+        }
       });
     };
 
@@ -709,8 +788,12 @@ function findMatchesForRule(key){
   // 1. Exact en/cn match first
   const exact = meshList.filter(m => m.userData.en.toLowerCase() === low || m.userData.cn.toLowerCase() === low);
   if(exact.length) return exact;
-  // 2. Substring match on cn or en
-  return meshList.filter(m => m.userData.cn.toLowerCase().includes(low) || m.userData.en.toLowerCase().includes(low));
+  // 2. Multi-token match across cn, en, and functional/Brodmann aliases (e.g. "右 RSC", "dmPFC", "压后皮层")
+  const toks = low.split(/[\s,，、/+]+/).filter(Boolean);
+  return meshList.filter(m => {
+    const hay = (m.userData.cn + ' ' + m.userData.en + ' ' + (m.userData.aliases || '')).toLowerCase();
+    return toks.every(t => hay.includes(t));
+  });
 }
 
 function parseRecipeText(raw){
