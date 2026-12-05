@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>5T 真实三正交切片 × 114 脑区 3D 融合图谱 · 时子延 Ziyan Shi</title>
+<meta name="description" content="Personal 5T ultra-high-field MRI T1 orthogonal slices fused with 114 FastSurfer 0.7mm 3D anatomical structures.">
+<link rel="icon" href="/szy.ico">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#060A10;color:#E2E8F0;font-family:-apple-system,BlinkMacSystemFont,'IBM Plex Sans','PingFang SC','Microsoft YaHei',sans-serif}
+#wrap{position:fixed;inset:0}
+#topbar{position:fixed;left:16px;top:14px;display:flex;align-items:center;gap:10px;z-index:20}
+.home-link{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;background:#0F172Ae6;border:1px solid #243244;color:#E2E8F0;text-decoration:none;font-size:12px;backdrop-filter:blur(10px);transition:border-color .15s,background .15s}
+.home-link:hover{background:#1E293B;border-color:#58A6FF;color:#fff}
+#panel-toggle{display:none;padding:6px 10px;border-radius:8px;background:#0F172Ae6;border:1px solid #243244;color:#E2E8F0;font-size:12px;cursor:pointer}
+#panel{position:fixed;left:16px;top:52px;width:365px;max-height:calc(100vh - 68px);display:flex;flex-direction:column;background:#0F172Aee;backdrop-filter:blur(10px);border:1px solid #243244;border-radius:12px;padding:14px 16px;z-index:10;box-shadow:0 16px 40px rgba(0,0,0,0.5)}
+h1{margin:0 0 3px;font-size:16px;color:#F8FAFC}
+.sub{font-size:11.5px;color:#94A3B8;margin:0 0 9px}
+.btns{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:7px}
+button{background:#1E293B;color:#E2E8F0;border:1px solid #334155;border-radius:6px;padding:5px 4px;font-size:11.5px;cursor:pointer}
+button:hover{background:#2F6FA8;border-color:#58A6FF;color:#fff}
+.row-op{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#CBD5E1;margin-bottom:6px}
+#search{width:100%;background:#0B111A;color:#F8FAFC;border:1px solid #334155;border-radius:6px;padding:6px 10px;font-size:12.5px;margin-bottom:8px;outline:none}
+#search:focus{border-color:#38BDF8}
+#tree{overflow-y:auto;flex:1;padding-right:4px}
+details{margin-bottom:4px}
+summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:6px;user-select:none}
+summary::-webkit-details-marker{display:none}
+.lvl1>summary{background:#162235;color:#F8FAFC;font-size:12.5px;font-weight:700;border:1px solid #243449}
+.lvl2{margin-left:12px;margin-top:3px;border-left:1px solid #243449;padding-left:6px}
+.lvl2>summary{color:#93C5FD;font-size:12px;font-weight:600}
+.lvl2>summary:hover,.lvl1>summary:hover{background:#1D2E47}
+.arrow{font-size:10px;color:#64748B;width:12px;display:inline-block;transition:transform .15s}
+details[open]>summary>.arrow{transform:rotate(90deg)}
+.cnt{margin-left:auto;font-size:10.5px;color:#64748B;font-family:Consolas,monospace}
+.leaves{margin-left:14px;padding-left:4px;border-left:1px dashed #1E293B}
+.leaf{display:flex;align-items:center;justify-content:space-between;padding:3px 5px;font-size:12px;border-radius:5px}
+.leaf:hover{background:#17253B}
+.leaf-l{display:flex;align-items:center;gap:6px;overflow:hidden}
+.leaf-name{cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.leaf-name:hover{color:#38BDF8;text-decoration:underline}
+.vol{font-size:10.5px;color:#94A3B8;font-family:Consolas,monospace;flex-shrink:0;margin-left:6px}
+.dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+#pick{position:fixed;right:18px;bottom:18px;width:350px;background:#0F172Af0;border:1px solid #38BDF8;border-radius:10px;padding:13px 16px;z-index:10;display:none}
+#pick h3{margin:0 0 3px;font-size:15px;color:#F8FAFC}
+#pick .en{font-size:11.5px;color:#94A3B8;font-family:Consolas,monospace;margin-bottom:6px}
+#pick .v{font-size:12.5px;color:#CBD5E1;line-height:1.5}
+#hint{position:fixed;right:18px;top:14px;font-size:12px;color:#94A3B8;background:#0F172Acc;padding:7px 12px;border-radius:8px;border:1px solid #1E293B;z-index:10;max-width:52vw}
+#loading{position:fixed;inset:0;background:#060A10e8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;z-index:30;font-size:13px;color:#CBD5E1}
+#loading.hidden{display:none}
+.spinner{width:28px;height:28px;border:2.5px solid #1E293B;border-top-color:#38BDF8;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (max-width:760px){
+  #panel-toggle{display:inline-flex}
+  #panel{width:calc(100vw - 32px);max-height:52vh}
+  #panel.collapsed{display:none}
+  #hint{display:none}
+  #pick{left:16px;right:16px;width:auto}
+}
+</style>
+</head>
+<body>
+<div id="loading"><div class="spinner"></div><div id="loading-msg">正在加载 5T 个人全脑图谱（114 结构 × 160³ T1 体数据）…</div></div>
+<div id="wrap"></div>
+<div id="topbar">
+  <a class="home-link" href="/">← 返回主页</a>
+  <button id="panel-toggle" type="button">控制面板</button>
+</div>
+<div id="hint">Shift+左键拖切片 / Shift+滚轮微调 / 双击切片任意点三面交汇 · 点左侧脑区自动切到中心</div>
+<div id="panel">
+  <h1>5T 切片 × 114 脑区 3D 融合台</h1>
+  <p class="sub">端脑 › 间脑 › 脑干/小脑 › 脑室 · 含眼球 / 视路 / LGN / MGN / SCN / 松果体 / 垂体</p>
+  <div class="btns">
+    <button onclick="preset('all')">左右全显示</button>
+    <button onclick="preset('deep')">深核+微核团</button>
+    <button onclick="toggleHemi('L')" id="btn-lh" style="background:#2F6FA8;border-color:#58A6FF">左皮层 ✓</button>
+    <button onclick="toggleHemi('R')" id="btn-rh" style="background:#2F6FA8;border-color:#58A6FF">右皮层 ✓</button>
+    <button onclick="preset('none')">清空脑区</button>
+    <button id="spin" onclick="toggleSpin()">自动旋转</button>
+  </div>
+  <div class="row-op"><label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="chk-shell" checked>玻璃脑外壳</label><input type="range" id="shell-op" min="0.04" max="0.45" step="0.02" value="0.16" style="width:115px;accent-color:#38BDF8"></div>
+  <div class="row-op"><span>皮层透明度（剥开看深核）</span><input type="range" id="ctx-op" min="0.05" max="1" step="0.05" value="0.72" style="width:115px;accent-color:#38BDF8"></div>
+
+  <div style="border-top:1px solid #243449;margin:7px 0 6px;padding-top:7px">
+    <div style="font-size:11px;letter-spacing:1.2px;color:#FBBF24;font-weight:700;margin-bottom:5px;display:flex;justify-content:space-between">
+      <span>真实 5T T1 三正交切片叠加</span><span id="sl-status" style="color:#94A3B8;font-weight:400">加载中…</span>
+    </div>
+    <div class="row-op"><label style="display:flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="chk-sx" checked>矢状 X</label><input type="range" id="sl-x" min="0" max="159" value="80" style="width:175px;accent-color:#F59E0B"></div>
+    <div class="row-op"><label style="display:flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="chk-sy" checked>冠状 Y</label><input type="range" id="sl-y" min="0" max="159" value="80" style="width:175px;accent-color:#10B981"></div>
+    <div class="row-op"><label style="display:flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="chk-sz" checked>轴位 Z</label><input type="range" id="sl-z" min="0" max="159" value="80" style="width:175px;accent-color:#38BDF8"></div>
+    <div class="row-op"><span>切片不透明度</span><input type="range" id="sl-op" min="0.15" max="1" step="0.05" value="0.88" style="width:175px;accent-color:#FBBF24"></div>
+  </div>
+
+  <input id="search" type="text" placeholder="搜索：视交叉上核 / 外膝体 / 内膝体 / 海马 / 垂体...">
+  <div id="tree"></div>
+</div>
+<div id="pick"><h3 id="p-cn"></h3><div class="en" id="p-en"></div><div class="v" id="p-vol"></div></div>
+
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+document.getElementById('panel-toggle').onclick = () => {
+  document.getElementById('panel').classList.toggle('collapsed');
+};
+
+async function fetchGzipBytes(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+  if (typeof DecompressionStream === 'undefined') {
+    throw new Error('Browser does not support DecompressionStream');
+  }
+  const ds = new DecompressionStream('gzip');
+  const stream = res.body.pipeThrough(ds);
+  const ab = await new Response(stream).arrayBuffer();
+  return new Uint8Array(ab);
+}
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x060a10);
+const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 1, 2000);
+camera.up.set(0, 0, 1);
+camera.position.set(185, -145, 100);
+
+const renderer = new THREE.WebGLRenderer({antialias: true});
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+document.getElementById('wrap').appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+
+scene.add(new THREE.AmbientLight(0xaaccee, 0.72));
+const l1 = new THREE.DirectionalLight(0xffffff, 1.1); l1.position.set(220, 180, 240); scene.add(l1);
+const l2 = new THREE.DirectionalLight(0x77aaff, 0.55); l2.position.set(-220, -180, -140); scene.add(l2);
+
+let MESHES = [], SHELL = null, TREE = [], VOL_META = null;
+const meshList = [], byId = {}, chks = {}, byBranch = {}, leafRows = [];
+const branchChks = {}, topChks = {};
+let shellMesh = null, lastHi = null;
+let volData = null, pSag = null, pCor = null, pAx = null;
+let NX = 160, NY = 160, NZ = 160, XMIN = -114, YMIN = -94, ZMIN = -118, SX = 222, SY = 222, SZ = 222;
+
+function syncAllParents(){
+  Object.values(branchChks).forEach(({chk, ids}) => {
+    const onN = ids.filter(id => byId[id].visible).length;
+    chk.checked = onN === ids.length;
+    chk.indeterminate = onN > 0 && onN < ids.length;
+  });
+  Object.values(topChks).forEach(({chk, ids}) => {
+    const onN = ids.filter(id => byId[id].visible).length;
+    chk.checked = onN === ids.length;
+    chk.indeterminate = onN > 0 && onN < ids.length;
+  });
+  const lhOn = MESHES.some(m => m.isCtx && m.hemi === 'L' && byId[m.id].visible);
+  const rhOn = MESHES.some(m => m.isCtx && m.hemi === 'R' && byId[m.id].visible);
+  const bl = document.getElementById('btn-lh'), br = document.getElementById('btn-rh');
+  bl.textContent = lhOn ? '左皮层 ✓' : '左皮层 ✕'; bl.style.background = lhOn ? '#2F6FA8' : '#1E293B';
+  br.textContent = rhOn ? '右皮层 ✓' : '右皮层 ✕'; br.style.background = rhOn ? '#2F6FA8' : '#1E293B';
+}
+
+function makeSlicePlane(w, h, tw, th){
+  const buf = new Uint8Array(tw * th * 4);
+  const tex = new THREE.DataTexture(buf, tw, th, THREE.RGBAFormat);
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearFilter;
+  tex.needsUpdate = true;
+  const mat = new THREE.MeshBasicMaterial({map: tex, transparent: true, opacity: 0.88, side: THREE.DoubleSide, depthWrite: false});
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+  return {mesh, tex, buf, mat};
+}
+
+function updateSag(ix){
+  if(!volData || !pSag) return;
+  ix = Math.max(0, Math.min(NX - 1, ix));
+  const buf = pSag.buf;
+  for(let iz = 0; iz < NZ; iz++){
+    for(let iy = 0; iy < NY; iy++){
+      const v = volData[(ix * NY + iy) * NZ + iz];
+      const o = (iz * NY + iy) * 4;
+      buf[o] = v; buf[o + 1] = v; buf[o + 2] = v; buf[o + 3] = v > 10 ? 255 : 0;
+    }
+  }
+  pSag.tex.needsUpdate = true;
+  pSag.mesh.position.set(XMIN + (ix / (NX - 1)) * SX, YMIN + SY / 2, ZMIN + SZ / 2);
+}
+
+function updateCor(iy){
+  if(!volData || !pCor) return;
+  iy = Math.max(0, Math.min(NY - 1, iy));
+  const buf = pCor.buf;
+  for(let iz = 0; iz < NZ; iz++){
+    for(let ix = 0; ix < NX; ix++){
+      const v = volData[(ix * NY + iy) * NZ + iz];
+      const o = (iz * NX + ix) * 4;
+      buf[o] = v; buf[o + 1] = v; buf[o + 2] = v; buf[o + 3] = v > 10 ? 255 : 0;
+    }
+  }
+  pCor.tex.needsUpdate = true;
+  pCor.mesh.position.set(XMIN + SX / 2, YMIN + (iy / (NY - 1)) * SY, ZMIN + SZ / 2);
+}
+
+function updateAx(iz){
+  if(!volData || !pAx) return;
+  iz = Math.max(0, Math.min(NZ - 1, iz));
+  const buf = pAx.buf;
+  for(let iy = 0; iy < NY; iy++){
+    for(let ix = 0; ix < NX; ix++){
+      const v = volData[(ix * NY + iy) * NZ + iz];
+      const o = (iy * NX + ix) * 4;
+      buf[o] = v; buf[o + 1] = v; buf[o + 2] = v; buf[o + 3] = v > 10 ? 255 : 0;
+    }
+  }
+  pAx.tex.needsUpdate = true;
+  pAx.mesh.position.set(XMIN + SX / 2, YMIN + SY / 2, ZMIN + (iz / (NZ - 1)) * SZ);
+}
+
+function snapSlicesToRAS(c){
+  if(!volData) return;
+  const ix = Math.round(((c[0] - XMIN) / SX) * (NX - 1));
+  const iy = Math.round(((c[1] - YMIN) / SY) * (NY - 1));
+  const iz = Math.round(((c[2] - ZMIN) / SZ) * (NZ - 1));
+  document.getElementById('sl-x').value = Math.max(0, Math.min(NX - 1, ix));
+  document.getElementById('sl-y').value = Math.max(0, Math.min(NY - 1, iy));
+  document.getElementById('sl-z').value = Math.max(0, Math.min(NZ - 1, iz));
+  updateSag(ix); updateCor(iy); updateAx(iz);
+}
+
+function focusItem(item){
+  const m = byId[item.id];
+  if(!m.visible){ m.visible = true; chks[item.id].checked = true; syncAllParents(); }
+  if(lastHi){
+    lastHi.material.emissive.set(lastHi.userData.isAnchor ? lastHi.userData.color : '#000000');
+    lastHi.material.emissiveIntensity = lastHi.userData.isAnchor ? 0.35 : 0;
+  }
+  m.material.emissive.set('#ffffff'); m.material.emissiveIntensity = 0.28;
+  lastHi = m;
+  const c = item.center;
+  controls.target.set(c[0], c[1], c[2]);
+  camera.position.set(c[0] + 65, c[1] - 55, c[2] + 35);
+  document.getElementById('p-cn').textContent = item.cn;
+  document.getElementById('p-en').textContent = item.en;
+  document.getElementById('p-vol').textContent = item.note;
+  document.getElementById('pick').style.display = 'block';
+  snapSlicesToRAS(c);
+}
+
+window.toggleHemi = (h) => {
+  const items = MESHES.filter(m => m.isCtx && m.hemi === h);
+  const anyOn = items.some(m => byId[m.id].visible);
+  items.forEach(m => { byId[m.id].visible = !anyOn; chks[m.id].checked = !anyOn; });
+  syncAllParents();
+};
+
+window.preset = (mode) => {
+  MESHES.forEach(m => {
+    let on = false;
+    if(mode === 'all') on = m.defOn;
+    else if(mode === 'deep') on = (!m.isCtx && !m.branch.startsWith('ventricles') && !m.en.includes('White-Matter') && !m.en.includes('Cerebellum'));
+    byId[m.id].visible = on; chks[m.id].checked = on;
+  });
+  if(shellMesh && (mode === 'all' || mode === 'deep')){
+    shellMesh.visible = true;
+    document.getElementById('chk-shell').checked = true;
+  }
+  syncAllParents();
+};
+
+let spinning = false;
+window.toggleSpin = () => {
+  spinning = !spinning;
+  controls.autoRotate = spinning;
+  controls.autoRotateSpeed = 1.4;
+  document.getElementById('spin').style.background = spinning ? '#2F6FA8' : '#1E293B';
+};
+
+async function init() {
+  try {
+    const [atlasBytes, volBytes] = await Promise.all([
+      fetchGzipBytes('/assets/brain-atlas/atlas-data.json.gz'),
+      fetchGzipBytes('/assets/brain-atlas/t1-volume-160.raw.gz')
+    ]);
+    const atlas = JSON.parse(new TextDecoder().decode(atlasBytes));
+    MESHES = atlas.meshes;
+    SHELL = atlas.shell;
+    TREE = atlas.tree;
+    VOL_META = atlas.volMeta;
+    volData = volBytes;
+
+    // Glass Brain Shell
+    const sGeo = new THREE.BufferGeometry();
+    sGeo.setAttribute('position', new THREE.Float32BufferAttribute(SHELL.verts, 3));
+    sGeo.setIndex(SHELL.tris);
+    sGeo.computeVertexNormals();
+    const sMat = new THREE.MeshPhongMaterial({color: 0x7fb8e8, transparent: true, opacity: 0.16, depthWrite: false, shininess: 60, side: THREE.FrontSide});
+    shellMesh = new THREE.Mesh(sGeo, sMat);
+    scene.add(shellMesh);
+    document.getElementById('chk-shell').onchange = e => shellMesh.visible = e.target.checked;
+    document.getElementById('shell-op').oninput = e => sMat.opacity = parseFloat(e.target.value);
+
+    MESHES.forEach(item => {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(item.verts, 3));
+      geo.setIndex(item.tris);
+      geo.computeVertexNormals();
+      const isTrans = item.opacity < 0.95;
+      const mat = new THREE.MeshPhongMaterial({
+        color: item.color, transparent: isTrans, opacity: item.opacity,
+        depthWrite: item.opacity >= 0.65, shininess: 60, side: THREE.DoubleSide,
+        emissive: item.isAnchor ? item.color : '#000000',
+        emissiveIntensity: item.isAnchor ? 0.35 : 0.0
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.visible = item.defOn;
+      mesh.userData = item;
+      scene.add(mesh);
+      meshList.push(mesh);
+      byId[item.id] = mesh;
+      if(!byBranch[item.branch]) byBranch[item.branch] = [];
+      byBranch[item.branch].push(item);
+    });
+
+    // Build Hierarchical Tree UI
+    const treeEl = document.getElementById('tree');
+    TREE.forEach(top => {
+      const d1 = document.createElement('details'); d1.className = 'lvl1'; if(top.open) d1.open = true;
+      const topIds = [];
+      top.children.forEach(ch => (byBranch[ch.id] || []).forEach(it => topIds.push(it.id)));
+
+      const s1 = document.createElement('summary');
+      s1.innerHTML = `<span class="arrow">▸</span><input type="checkbox" checked onclick="event.stopPropagation()"><span>${top.label}</span><span class="cnt">${topIds.length}</span>`;
+      const c1 = s1.querySelector('input');
+      c1.onchange = () => {
+        topIds.forEach(id => { byId[id].visible = c1.checked; chks[id].checked = c1.checked; });
+        syncAllParents();
+      };
+      topChks[top.id] = {chk: c1, ids: topIds};
+      d1.appendChild(s1);
+
+      top.children.forEach(ch => {
+        const items = byBranch[ch.id] || [];
+        if(!items.length) return;
+        const d2 = document.createElement('details'); d2.className = 'lvl2'; if(ch.open) d2.open = true;
+        const ids = items.map(it => it.id);
+        const s2 = document.createElement('summary');
+        s2.innerHTML = `<span class="arrow">▸</span><input type="checkbox" checked onclick="event.stopPropagation()"><span>${ch.label}</span><span class="cnt">${items.length}</span>`;
+        const c2 = s2.querySelector('input');
+        c2.onchange = () => {
+          ids.forEach(id => { byId[id].visible = c2.checked; chks[id].checked = c2.checked; });
+          syncAllParents();
+        };
+        branchChks[ch.id] = {chk: c2, ids};
+        d2.appendChild(s2);
+
+        const box = document.createElement('div'); box.className = 'leaves';
+        items.forEach(item => {
+          const row = document.createElement('div'); row.className = 'leaf';
+          row.dataset.q = (item.cn + ' ' + item.en + ' ' + ch.label + ' ' + top.label).toLowerCase();
+          const vtxt = item.isAnchor ? '锚点' : `${item.vol.toFixed(2)} mL`;
+          row.innerHTML = `<div class="leaf-l"><input type="checkbox" ${item.defOn?'checked':''}><span class="dot" style="background:${item.color}"></span><span class="leaf-name" title="${item.cn} (${item.en})">${item.cn}</span></div><span class="vol">${vtxt}</span>`;
+          const chk = row.querySelector('input');
+          chk.onchange = () => { byId[item.id].visible = chk.checked; syncAllParents(); };
+          row.querySelector('.leaf-name').onclick = () => focusItem(item);
+          chks[item.id] = chk;
+          box.appendChild(row);
+          leafRows.push({row, d1, d2});
+        });
+        d2.appendChild(box);
+        d1.appendChild(d2);
+      });
+      treeEl.appendChild(d1);
+    });
+    syncAllParents();
+
+    document.getElementById('ctx-op').oninput = e => {
+      const v = parseFloat(e.target.value);
+      meshList.forEach(m => { if(m.userData.isCtx){ m.material.opacity = v; m.material.transparent = v < 0.99; m.material.depthWrite = v >= 0.65; } });
+    };
+
+    document.getElementById('search').oninput = e => {
+      const q = e.target.value.trim().toLowerCase();
+      leafRows.forEach(({row, d1, d2}) => {
+        const hit = !q || row.dataset.q.includes(q);
+        row.style.display = hit ? 'flex' : 'none';
+        if(q && hit){ d1.open = true; d2.open = true; }
+      });
+    };
+
+    // Orthogonal T1 Slices
+    [NX, NY, NZ] = VOL_META.dims;
+    [XMIN, YMIN, ZMIN] = VOL_META.min;
+    const [XMAX, YMAX, ZMAX] = VOL_META.max;
+    SX = XMAX - XMIN; SY = YMAX - YMIN; SZ = ZMAX - ZMIN;
+
+    pSag = makeSlicePlane(SY, SZ, NY, NZ);
+    pSag.mesh.rotation.order = 'XYZ';
+    pSag.mesh.rotation.set(Math.PI / 2, Math.PI / 2, 0);
+    scene.add(pSag.mesh);
+
+    pCor = makeSlicePlane(SX, SZ, NX, NZ);
+    pCor.mesh.rotation.set(Math.PI / 2, 0, 0);
+    scene.add(pCor.mesh);
+
+    pAx = makeSlicePlane(SX, SY, NX, NY);
+    scene.add(pAx.mesh);
+
+    const sliceObjs = [pSag.mesh, pCor.mesh, pAx.mesh];
+    pSag.mesh.userData = {sliceAxis: 0};
+    pCor.mesh.userData = {sliceAxis: 1};
+    pAx.mesh.userData  = {sliceAxis: 2};
+
+    document.getElementById('chk-sx').onchange = e => pSag.mesh.visible = e.target.checked;
+    document.getElementById('chk-sy').onchange = e => pCor.mesh.visible = e.target.checked;
+    document.getElementById('chk-sz').onchange = e => pAx.mesh.visible = e.target.checked;
+    document.getElementById('sl-x').oninput = e => updateSag(parseInt(e.target.value, 10));
+    document.getElementById('sl-y').oninput = e => updateCor(parseInt(e.target.value, 10));
+    document.getElementById('sl-z').oninput = e => updateAx(parseInt(e.target.value, 10));
+    document.getElementById('sl-op').oninput = e => {
+      const op = parseFloat(e.target.value);
+      pSag.mat.opacity = op; pCor.mat.opacity = op; pAx.mat.opacity = op;
+    };
+
+    let dragSlice = null, dragStartY = 0, dragStartIdx = 0;
+    const sliceRay = new THREE.Raycaster(), sliceMouse = new THREE.Vector2();
+    function hitSlice(e){
+      sliceMouse.x = (e.clientX / innerWidth) * 2 - 1;
+      sliceMouse.y = -(e.clientY / innerHeight) * 2 + 1;
+      sliceRay.setFromCamera(sliceMouse, camera);
+      const hits = sliceRay.intersectObjects(sliceObjs.filter(m => m.visible));
+      return hits.length ? hits[0] : null;
+    }
+
+    renderer.domElement.addEventListener('pointerdown', e => {
+      if(!e.shiftKey || e.button !== 0) return;
+      const h = hitSlice(e);
+      if(h){
+        dragSlice = h.object.userData.sliceAxis;
+        dragStartY = e.clientY;
+        const ids = ['sl-x', 'sl-y', 'sl-z'];
+        dragStartIdx = parseInt(document.getElementById(ids[dragSlice]).value, 10);
+        controls.enabled = false;
+        renderer.domElement.style.cursor = 'ns-resize';
+        e.stopPropagation();
+      }
+    }, true);
+
+    window.addEventListener('pointermove', e => {
+      if(dragSlice === null) return;
+      const delta = Math.round((dragStartY - e.clientY) * 0.45);
+      const maxI = [NX - 1, NY - 1, NZ - 1][dragSlice];
+      const nv = Math.max(0, Math.min(maxI, dragStartIdx + delta));
+      const ids = ['sl-x', 'sl-y', 'sl-z'];
+      document.getElementById(ids[dragSlice]).value = nv;
+      if(dragSlice === 0) updateSag(nv);
+      else if(dragSlice === 1) updateCor(nv);
+      else updateAx(nv);
+    });
+
+    window.addEventListener('pointerup', () => {
+      if(dragSlice !== null){
+        dragSlice = null;
+        controls.enabled = true;
+        renderer.domElement.style.cursor = '';
+      }
+    });
+
+    renderer.domElement.addEventListener('wheel', e => {
+      if(!e.shiftKey) return;
+      const h = hitSlice(e);
+      if(h){
+        e.preventDefault(); e.stopPropagation();
+        const ax = h.object.userData.sliceAxis;
+        const ids = ['sl-x', 'sl-y', 'sl-z'];
+        const cur = parseInt(document.getElementById(ids[ax]).value, 10);
+        const maxI = [NX - 1, NY - 1, NZ - 1][ax];
+        const nv = Math.max(0, Math.min(maxI, cur + (e.deltaY > 0 ? -1 : 1)));
+        document.getElementById(ids[ax]).value = nv;
+        if(ax === 0) updateSag(nv);
+        else if(ax === 1) updateCor(nv);
+        else updateAx(nv);
+      }
+    }, {passive: false, capture: true});
+
+    renderer.domElement.addEventListener('dblclick', e => {
+      const h = hitSlice(e);
+      if(h){
+        const p = h.point;
+        snapSlicesToRAS([p.x, p.y, p.z]);
+      }
+    });
+
+    ['sl-x', 'sl-y', 'sl-z'].forEach((id, ax) => {
+      const el = document.getElementById(id);
+      el.addEventListener('wheel', e => {
+        e.preventDefault();
+        const maxI = [NX - 1, NY - 1, NZ - 1][ax];
+        const nv = Math.max(0, Math.min(maxI, parseInt(el.value, 10) + (e.deltaY > 0 ? -1 : 1)));
+        el.value = nv;
+        if(ax === 0) updateSag(nv); else if(ax === 1) updateCor(nv); else updateAx(nv);
+      }, {passive: false});
+    });
+
+    document.getElementById('sl-status').textContent = '160³ 实测 T1 就绪';
+    preset('deep');
+    snapSlicesToRAS([0, 0, 0]);
+    document.getElementById('loading').classList.add('hidden');
+  } catch (err) {
+    document.getElementById('loading-msg').textContent = '加载失败：' + err.message;
+    console.error(err);
+  }
+}
+
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+let downPos = null;
+renderer.domElement.addEventListener('pointerdown', e => downPos = [e.clientX, e.clientY]);
+renderer.domElement.addEventListener('pointerup', e => {
+  if(!downPos || Math.hypot(e.clientX - downPos[0], e.clientY - downPos[1]) > 5) return;
+  mouse.x = (e.clientX / innerWidth) * 2 - 1;
+  mouse.y = -(e.clientY / innerHeight) * 2 + 1;
+  ray.setFromCamera(mouse, camera);
+  const hits = ray.intersectObjects(meshList.filter(m => m.visible));
+  if(hits.length) focusItem(hits[0].object.userData);
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+init();
+(function loop(){ requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); })();
+</script>
+</body>
+</html>
