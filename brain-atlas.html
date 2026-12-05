@@ -128,6 +128,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 document.getElementById('panel-toggle').onclick = () => {
   document.getElementById('panel').classList.toggle('collapsed');
+  updateCameraCenter();
 };
 
 async function fetchGzipBytes(url) {
@@ -530,6 +531,7 @@ async function init() {
     document.getElementById('sl-status').textContent = '160³ 实测 T1 就绪';
     preset('deep');
     snapSlicesToRAS([0, 0, 0]);
+    updateCameraCenter();
     document.getElementById('loading').classList.add('hidden');
   } catch (err) {
     document.getElementById('loading-msg').textContent = '加载失败：' + err.message;
@@ -549,9 +551,23 @@ renderer.domElement.addEventListener('pointerup', e => {
   if(hits.length) focusItem(hits[0].object.userData);
 });
 
-window.addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
+function updateCameraCenter() {
+  const W = innerWidth, H = innerHeight;
+  camera.aspect = W / H;
+  const sidebar = document.getElementById('panel');
+  const isCollapsed = !sidebar || sidebar.classList.contains('collapsed');
+  const isMobile = W <= 760;
+  if (!isCollapsed && !isMobile) {
+    const sideW = sidebar.getBoundingClientRect().right;
+    camera.setViewOffset(W, H, -sideW / 2, 0, W, H);
+  } else {
+    camera.clearViewOffset();
+  }
   camera.updateProjectionMatrix();
+}
+
+window.addEventListener('resize', () => {
+  updateCameraCenter();
   renderer.setSize(innerWidth, innerHeight);
 });
 
