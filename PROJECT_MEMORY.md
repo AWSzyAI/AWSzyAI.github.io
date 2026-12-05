@@ -65,6 +65,7 @@
 - **新增 3D 融合交互页**：`brain-atlas.html`（入口位于首页左侧 Hero 区「5T 切片 × 114 脑区图谱 ↗」、脑图工具栏及页尾「个人工具」）。将 114 个 3D 结构网格、玻璃脑外壳与 160³ 真实 5T T1 体数据拆分为外部 gzip 压缩静态资源 `assets/brain-atlas/atlas-data.json.gz`（4.23 MB）与 `assets/brain-atlas/t1-volume-160.raw.gz`（1.94 MB），在浏览器端用 `DecompressionStream('gzip')` 并行懒加载解压，保留四级解剖层级树、左右皮层独立开关、玻璃脑/皮层透明度调节、Shift+拖/滚轮/双击切片三面交汇及点击脑区自动切到中心功能。
 - **AC–PC 与正中矢状面刚体校正**：对 114 个 3D 结构与 160³ T1 体数据应用纯刚体 $SO(3)$ 旋转校正（消除扫描仪原始头位偏斜 `yaw=+9.87°, roll=+5.52°, pitch=+10.51°`），体数据重采样至以 AC–PC 为中心的 `[-111.3, 111.3]` mm 正交网格，使 X/Y/Z 三正交切面笔直对称；同步重生成首页 `assets/brain/human-brain-modules.json.gz`（661.7 KB）并更新 `assets/brain-mesh.js` 中 9 处解剖标注坐标。
 - **双侧眼球、真实后壁视网膜内衬与对称眶内视神经同步**：从更新后的 `3D_FastSurfer_Atlas_v4.html` 同步重建 `9910` 双侧眼球（左 5.84 mL / 右 5.93 mL，合计 11.77 mL，剔除眶后脂肪粘连）、`9911` 由真实 0.7 mm T2 眼球表面按法向内缩 0.35 mm 裁切的单层后壁视网膜内衬（双面渲染）与 `9912` AC–PC 对称眶内段视神经，保持 AC–PC 对齐与现有 `t1-volume-160.raw.gz` 不变，重新生成 `assets/brain-atlas/atlas-data.json.gz`（4.14 MB）与 `assets/brain/human-brain-modules.json.gz`（624.0 KB），并使 `scripts/build-brain-atlas-assets.py` 兼容无 `VOL_META`/`VOL_B64` 的纯网格导出 HTML。
+- **3D 图谱页脑区视图配方（Brain Scene Recipe）**：在 `brain-atlas.html` 侧边栏加入可折叠「脑区视图配方」面板，内置 4 套预设（`DMN 中缝认脸`、`DMN 三大子系统`、`三网络模型`、`DMN×情绪奖赏深核`），支持粘贴/拖入 `.json`/`.txt`（自动剥离 Obsidian ` ```json ` 代码块）、按中英文名或数字 ID 匹配并覆盖颜色/透明度/相机/外壳/切片并同步 UI 控件，以及一键导出复制当前配方和恢复原色。
 - **脱敏检查**：公开仓库不含医院名称、原始 DICOM 编号或本地磁盘路径。
 
 ### 2026-11-18 脑机交互原型：实物照片 + 原动画
