@@ -59,6 +59,12 @@
 
 维护主页时应保留清晰的阅读层级，动效围绕神经科学与工程身份展开。合作方向采用目录式分隔线，工程实践采用两列项目，个人工具放在页尾次要位置。
 
+### 2026-12-05 首页脑模型替换为本人 5T 真实脑素材，并新增 5T 切片 × 114 脑区 3D 融合页
+
+- **主页整脑替换**：`scripts/build-brain-mesh.py` 从本人 5T MRI FastSurfer 0.7 mm 精分（`aparc.DKTatlas+aseg.deep.withCC.mgz`）提取 `lh.pial`、`rh.pial`、`Brain-Stem`、`Left/Right-Cerebellum-Cortex`、`Left/Right-Hippocampus`、`Left/Right-Amygdala` 表面网格，经 Taubin 平滑与体素聚类简化后生成 `assets/brain/human-brain.json` 与 `assets/brain/human-brain-lite.json`（约 1.26 MB，保持原 `BrainMesh` 编码与 `(0, -15, -2)` 居中框架），同步更新 `assets/brain/surface.svg`、`assets/brain/card-mri.png`、`assets/brain-mesh.js` 解剖标注坐标及 `assets/brain/credits.html`、`assets/brain/README.md`、`card.html` 来源说明。
+- **新增 3D 融合交互页**：`brain-atlas.html`（入口在首页脑图区「5T 切片 × 114 脑区」按钮与页尾「个人工具」）。将 114 个 3D 结构网格、玻璃脑外壳与 160³ 真实 5T T1 体数据拆分为外部 gzip 压缩静态资源 `assets/brain-atlas/atlas-data.json.gz`（4.17 MB）与 `assets/brain-atlas/t1-volume-160.raw.gz`（1.95 MB），在浏览器端用 `DecompressionStream('gzip')` 并行懒加载解压，保留四级解剖层级树、左右皮层独立开关、玻璃脑/皮层透明度调节、Shift+拖/滚轮/双击切片三面交汇及点击脑区自动切到中心功能。
+- **脱敏检查**：公开仓库不含医院名称、原始 DICOM 编号或本地磁盘路径。
+
 ### 2026-11-18 脑机交互原型：实物照片 + 原动画
 
 用户给了一张 iPhone 照片（`~/Downloads/IMG_7172.HEIC`，4032×3024）：DeepBCI（Enhanced OpenBCI）采集板装在红色 3D 打印头架上，画面里没有人和私人信息。用户要求「不要只放这张图，原来的动画也不错，结合一下」。

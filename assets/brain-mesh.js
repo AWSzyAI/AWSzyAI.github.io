@@ -1,4 +1,4 @@
-/* Human surface geometry: Anderson Winkler / Brainder, CC BY-SA 3.0.
+/* Personal 5T MRI brain geometry (FastSurfer 0.7mm reconstruction).
    See brain/README.md. Animated signals are an original visual layer. */
 (() => {
 'use strict';
@@ -110,7 +110,7 @@ class BrainMesh {
   return true;
  }
  labels(c,r,size,cx,cy,mobile){
-  const labels=[['额叶',[-40,38,24],-1,-.68],['颞叶',[-55,-14,-22],-1,-.24],['杏仁核',[-25,-11,-30],-1,.21],['海马',[-26,-28,-22],-1,.62],['顶叶 · 皮质',[-35,-52,47],1,-.70],['枕叶',[-28,-87,11],1,-.30],['下丘脑区域',[-4,-5,-17],1,.10],['小脑',[-31,-64,-34],1,.46],['脑干',[0,-36,-42],1,.80]];
+  const labels=[['额叶',[-19.4,23.6,38.2],-1,-.68],['颞叶',[-54.3,-17.3,-23.9],-1,-.24],['杏仁核',[-23.3,2.7,-23.8],-1,.21],['海马',[-23.3,-13.9,-22.9],-1,.62],['顶叶 · 皮质',[-23.6,-61.2,21.8],1,-.70],['枕叶',[-16.6,-74.1,-26.7],1,-.30],['下丘脑区域',[-3.0,-15.0,-15.0],1,.10],['小脑',[-19.2,-46.3,-51.5],1,.46],['脑干',[2.3,-16.0,-38.8],1,.80]];
   c.save();c.font=`${mobile?9:11}px -apple-system,"LXGWWenKai",sans-serif`;c.lineWidth=.65;
   for(const [text,p,side,row] of labels){const v=[p[0]/90,(p[1]+15)/90,(p[2]+2)/90];const x=cx+size*(r[0]*v[0]+r[3]*v[1]+r[6]*v[2]),y=cy+size*(r[1]*v[0]+r[4]*v[1]+r[7]*v[2]);const tx=cx+size*side*(mobile?.83:.90),ty=cy+size*row;
    c.strokeStyle='rgba(182,216,182,.38)';c.beginPath();c.moveTo(x,y);c.lineTo(tx-side*12,ty);c.lineTo(tx,ty);c.stroke();c.fillStyle='#d6e4c8';c.textAlign=side<0?'left':'right';c.fillText(text,tx,ty-6);c.beginPath();c.arc(x,y,2,0,Math.PI*2);c.fill();}
