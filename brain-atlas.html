@@ -68,7 +68,7 @@ details[open]>summary>.arrow{transform:rotate(90deg)}
   <a class="home-link" href="/">← 返回主页</a>
   <button id="panel-toggle" type="button">控制面板</button>
 </div>
-<div id="hint">Shift+左键拖切片 / Shift+滚轮微调 / 双击切片任意点三面交汇 · 点左侧脑区自动切到中心 · 支持拖入 JSON 脑区配方</div>
+<div id="hint">单击选中脑区 · 双击聚焦特写 · Shift+左键拖切片 / Shift+滚轮微调 / 双击切片三面交汇 · 支持拖入 JSON 配方</div>
 <div id="panel">
   <h1>5T 切片 × 114 脑区 3D 融合台</h1>
   <p class="sub">端脑 › 间脑 › 脑干/小脑 › 脑室 · 含眼球 / 视路 / LGN / MGN / SCN / 松果体 / 垂体</p>
@@ -163,6 +163,7 @@ const l1 = new THREE.DirectionalLight(0xffffff, 1.1); l1.position.set(220, 180, 
 const l2 = new THREE.DirectionalLight(0x77aaff, 0.55); l2.position.set(-220, -180, -140); scene.add(l2);
 
 let MESHES = [], SHELL = null, TREE = [], VOL_META = null;
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
 const meshList = [], byId = {}, chks = {}, byBranch = {}, leafRows = [];
 const branchChks = {}, topChks = {};
 let shellMesh = null, sMat = null, lastHi = null;
@@ -254,7 +255,7 @@ function snapSlicesToRAS(c){
   updateSag(ix); updateCor(iy); updateAx(iz);
 }
 
-function focusItem(item){
+function selectItem(item){
   const m = byId[item.id];
   if(!m.visible){ m.visible = true; chks[item.id].checked = true; syncAllParents(); }
   if(lastHi){
@@ -263,13 +264,17 @@ function focusItem(item){
   }
   m.material.emissive.set('#ffffff'); m.material.emissiveIntensity = 0.28;
   lastHi = m;
-  const c = item.center;
-  controls.target.set(c[0], c[1], c[2]);
-  camera.position.set(c[0] + 65, c[1] - 55, c[2] + 35);
   document.getElementById('p-cn').textContent = item.cn;
   document.getElementById('p-en').textContent = item.en;
   document.getElementById('p-vol').textContent = item.note;
   document.getElementById('pick').style.display = 'block';
+}
+
+function focusItem(item){
+  selectItem(item);
+  const c = item.center;
+  controls.target.set(c[0], c[1], c[2]);
+  camera.position.set(c[0] + 65, c[1] - 55, c[2] + 35);
   snapSlicesToRAS(c);
 }
 
@@ -388,7 +393,9 @@ async function init() {
           row.innerHTML = `<div class="leaf-l"><input type="checkbox" ${item.defOn?'checked':''}><span class="dot" style="background:${item.color}"></span><span class="leaf-name" title="${item.cn} (${item.en})">${item.cn}</span></div><span class="vol">${vtxt}</span>`;
           const chk = row.querySelector('input');
           chk.onchange = () => { byId[item.id].visible = chk.checked; syncAllParents(); };
-          row.querySelector('.leaf-name').onclick = () => focusItem(item);
+          const leafName = row.querySelector('.leaf-name');
+          leafName.onclick = () => selectItem(item);
+          leafName.ondblclick = () => focusItem(item);
           chks[item.id] = chk;
           box.appendChild(row);
           leafRows.push({row, d1, d2});
@@ -510,6 +517,14 @@ async function init() {
     }, {passive: false, capture: true});
 
     renderer.domElement.addEventListener('dblclick', e => {
+      mouse.x = (e.clientX / innerWidth) * 2 - 1;
+      mouse.y = -(e.clientY / innerHeight) * 2 + 1;
+      ray.setFromCamera(mouse, camera);
+      const hits = ray.intersectObjects(meshList.filter(m => m.visible));
+      if(hits.length){
+        focusItem(hits[0].object.userData);
+        return;
+      }
       const h = hitSlice(e);
       if(h){
         const p = h.point;
@@ -539,7 +554,6 @@ async function init() {
   }
 }
 
-const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
 let downPos = null;
 renderer.domElement.addEventListener('pointerdown', e => downPos = [e.clientX, e.clientY]);
 renderer.domElement.addEventListener('pointerup', e => {
@@ -548,7 +562,7 @@ renderer.domElement.addEventListener('pointerup', e => {
   mouse.y = -(e.clientY / innerHeight) * 2 + 1;
   ray.setFromCamera(mouse, camera);
   const hits = ray.intersectObjects(meshList.filter(m => m.visible));
-  if(hits.length) focusItem(hits[0].object.userData);
+  if(hits.length) selectItem(hits[0].object.userData);
 });
 
 function updateCameraCenter() {
