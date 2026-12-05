@@ -68,7 +68,7 @@ details[open]>summary>.arrow{transform:rotate(90deg)}
   <a class="home-link" href="/">← 返回主页</a>
   <button id="panel-toggle" type="button">控制面板</button>
 </div>
-<div id="hint">Shift+左键拖切片 / Shift+滚轮微调 / 双击切片任意点三面交汇 · 点左侧脑区自动切到中心</div>
+<div id="hint">单击选中脑区 · 双击聚焦特写 · Shift+左键拖切片 / Shift+滚轮微调 / 双击切片三面交汇 · 支持拖入 JSON 配方</div>
 <div id="panel">
   <h1>5T 切片 × 114 脑区 3D 融合台</h1>
   <p class="sub">端脑 › 间脑 › 脑干/小脑 › 脑室 · 含眼球 / 视路 / LGN / MGN / SCN / 松果体 / 垂体</p>
@@ -93,7 +93,28 @@ details[open]>summary>.arrow{transform:rotate(90deg)}
     <div class="row-op"><span>切片不透明度</span><input type="range" id="sl-op" min="0.15" max="1" step="0.05" value="0.88" style="width:175px;accent-color:#FBBF24"></div>
   </div>
 
-  <input id="search" type="text" placeholder="搜索：视交叉上核 / 外膝体 / 内膝体 / 海马 / 垂体...">
+  <details id="recipe-box" style="margin:6px 0 8px;padding:7px 9px;background:#0D1524;border:1px solid #1E293B;border-radius:8px">
+    <summary style="cursor:pointer;font-size:11.5px;font-weight:700;color:#A78BFA;list-style:none;display:flex;justify-content:space-between;align-items:center">
+      <span>🧪 脑区视图配方（粘贴 / 拖入 .json/.txt）</span>
+      <span style="font-size:10px;color:#64748B;font-weight:400">展开/收起</span>
+    </summary>
+    <div style="margin-top:7px">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:6px">
+        <button type="button" class="btn" style="font-size:10.5px;padding:4px 5px" onclick="applyBuiltinRecipe('dmn_midline')">DMN 中缝认脸</button>
+        <button type="button" class="btn" style="font-size:10.5px;padding:4px 5px" onclick="applyBuiltinRecipe('dmn_3sub')">DMN 三大子系统</button>
+        <button type="button" class="btn" style="font-size:10.5px;padding:4px 5px" onclick="applyBuiltinRecipe('triple_net')">三网络模型</button>
+        <button type="button" class="btn" style="font-size:10.5px;padding:4px 5px" onclick="applyBuiltinRecipe('dmn_deep')">DMN×情绪奖赏深核</button>
+      </div>
+      <textarea id="recipe-txt" rows="5" placeholder='粘贴 JSON 配方，或把 .json/.txt 文件拖到这里（支持直接粘贴 Obsidian ```json 代码块）' style="width:100%;box-sizing:border-box;background:#080D16;color:#E2E8F0;border:1px solid #334155;border-radius:6px;padding:6px 7px;font-family:Consolas,monospace;font-size:10.5px;resize:vertical;outline:none"></textarea>
+      <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:4px;margin-top:5px">
+        <button type="button" class="btn" style="font-size:11px;background:#1E1B4B;border-color:#6366F1;color:#E0E7FF" onclick="applyRecipeFromBox()">应用配方</button>
+        <button type="button" class="btn" style="font-size:11px" onclick="exportCurrentRecipe()">复制当前配方</button>
+        <button type="button" class="btn" style="font-size:11px" onclick="resetRecipeColors()" title="恢复所有脑区默认颜色与透明度">原色</button>
+      </div>
+      <div id="recipe-msg" style="margin-top:5px;font-size:10.5px;color:#94A3B8;line-height:1.35">支持按中文名、英文名或 ID 匹配脑区，并可自定义颜色/透明度/视角/切片。</div>
+    </div>
+  </details>
+  <input id="search" type="text" placeholder="搜索：压后皮层 / RSC / dmPFC / 角回 / BA29 / V1 / NAc...">
   <div id="tree"></div>
 </div>
 <div id="pick"><h3 id="p-cn"></h3><div class="en" id="p-en"></div><div class="v" id="p-vol"></div></div>
@@ -107,6 +128,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 document.getElementById('panel-toggle').onclick = () => {
   document.getElementById('panel').classList.toggle('collapsed');
+  updateCameraCenter();
 };
 
 async function fetchGzipBytes(url) {
@@ -141,9 +163,10 @@ const l1 = new THREE.DirectionalLight(0xffffff, 1.1); l1.position.set(220, 180, 
 const l2 = new THREE.DirectionalLight(0x77aaff, 0.55); l2.position.set(-220, -180, -140); scene.add(l2);
 
 let MESHES = [], SHELL = null, TREE = [], VOL_META = null;
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
 const meshList = [], byId = {}, chks = {}, byBranch = {}, leafRows = [];
-const branchChks = {}, topChks = {};
-let shellMesh = null, lastHi = null;
+const branchChks = {}, topChks = {}, allDetails = [];
+let shellMesh = null, sMat = null, lastHi = null;
 let volData = null, pSag = null, pCor = null, pAx = null;
 let NX = 160, NY = 160, NZ = 160, XMIN = -111.3, YMIN = -111.3, ZMIN = -111.3, SX = 222.6, SY = 222.6, SZ = 222.6;
 
@@ -232,7 +255,7 @@ function snapSlicesToRAS(c){
   updateSag(ix); updateCor(iy); updateAx(iz);
 }
 
-function focusItem(item){
+function selectItem(item){
   const m = byId[item.id];
   if(!m.visible){ m.visible = true; chks[item.id].checked = true; syncAllParents(); }
   if(lastHi){
@@ -241,13 +264,17 @@ function focusItem(item){
   }
   m.material.emissive.set('#ffffff'); m.material.emissiveIntensity = 0.28;
   lastHi = m;
-  const c = item.center;
-  controls.target.set(c[0], c[1], c[2]);
-  camera.position.set(c[0] + 65, c[1] - 55, c[2] + 35);
   document.getElementById('p-cn').textContent = item.cn;
   document.getElementById('p-en').textContent = item.en;
   document.getElementById('p-vol').textContent = item.note;
   document.getElementById('pick').style.display = 'block';
+}
+
+function focusItem(item){
+  selectItem(item);
+  const c = item.center;
+  controls.target.set(c[0], c[1], c[2]);
+  camera.position.set(c[0] + 65, c[1] - 55, c[2] + 35);
   snapSlicesToRAS(c);
 }
 
@@ -298,7 +325,7 @@ async function init() {
     sGeo.setAttribute('position', new THREE.Float32BufferAttribute(SHELL.verts, 3));
     sGeo.setIndex(SHELL.tris);
     sGeo.computeVertexNormals();
-    const sMat = new THREE.MeshPhongMaterial({color: 0x7fb8e8, transparent: true, opacity: 0.16, depthWrite: false, shininess: 60, side: THREE.FrontSide});
+    sMat = new THREE.MeshPhongMaterial({color: 0x7fb8e8, transparent: true, opacity: 0.16, depthWrite: false, shininess: 60, side: THREE.FrontSide});
     shellMesh = new THREE.Mesh(sGeo, sMat);
     scene.add(shellMesh);
     document.getElementById('chk-shell').onchange = e => shellMesh.visible = e.target.checked;
@@ -326,10 +353,77 @@ async function init() {
       byBranch[item.branch].push(item);
     });
 
+// Comprehensive Neuroscience Alias Dictionary (DKT anatomical <-> Functional / Brodmann / Network names)
+const REGION_ALIASES = [
+  ['isthmuscingulate', '压后皮层 rsc retrosplenial ba29 ba30 扣带峡部 场景建设 dmn dmn-p'],
+  ['posteriorcingulate', '后扣带皮层 pcc ba23 ba31 默认模式网络 dmn dmn-p'],
+  ['precuneus', '楔前叶 ba7 图式记忆 全局视角 默认模式网络 dmn dmn-p'],
+  ['medialorbitofrontal', '腹内侧前额叶 vmpfc 喙内侧前额叶 rmpfc mpfc ba10 ba11 自我评价 价值中心 内侧眶额叶 dmn dmn-a'],
+  ['lateralorbitofrontal', '外侧眶额叶 lofc ofc ba47 逆转学习 眶额叶'],
+  ['rostralanteriorcingulate', '吻侧前扣带回 膝下扣带回 racc sgacc pgacc acc ba24 ba25 ba32 前扣带回 dmn dmn-a'],
+  ['caudalanteriorcingulate', '背侧前扣带回 dacc mcc acc ba24 ba32 突显网络 sn 定向注意力'],
+  ['superiorfrontal', '背内侧前额叶 dmpfc mpfc 额上回内侧 额上后回 psfg sma 辅助运动区 ba8 ba9 ba10 dmn dmn-a'],
+  ['rostralmiddlefrontal', '背外侧前额叶 dlpfc ba46 ba9 ba10 中央执行网络 额顶网络 cen fpn'],
+  ['caudalmiddlefrontal', '背外侧前额叶 dlpfc fef 额叶眼动区 ba6 ba8 ba9 cen fpn'],
+  ['parsopercularis', '腹外侧前额叶 vlpfc broca 布罗卡区 ba44 额下回 抑制性动作控制'],
+  ['parstriangularis', '腹外侧前额叶 vlpfc broca 布罗卡区 ba45 额下回'],
+  ['parsorbitalis', '腹外侧前额叶 vlpfc ba47 额下回'],
+  ['inferiorparietal', '角回 ag 顶下小叶 ipl ba39 ba40 情景模拟 情景记忆 额顶网络 fpn cen dmn dmn-p'],
+  ['supramarginal', '缘上回 smg 顶下小叶 ipl ba40 wernicke 韦尼克区'],
+  ['superiorparietal', '后顶叶区 ppc 顶上小叶 spl ba7 中央执行网络 cen fpn'],
+  ['insula', '前脑岛 后脑岛 脑岛 aic pi insula 突显网络 sn 痛觉 内感受'],
+  ['hippocampus', '海马 前海马 后海马 ahc dhp mtl 内侧颞叶 papez dmn dmn-v 记忆'],
+  ['parahippocampal', '海马旁回 海马旁皮质 phc mtl 内侧颞叶 dmn dmn-v 场景'],
+  ['entorhinal', '内嗅皮层 ec prc 嗅周皮质 mtl 内侧颞叶 网格细胞 dmn dmn-v'],
+  ['amygdala', '杏仁核 基底外侧杏仁核 bla 中央杏仁核 cea 恐惧 情绪 边缘系统'],
+  ['accumbens', '伏隔核 nac 腹侧纹状体 奖赏中心 多巴胺'],
+  ['caudate', '尾状核 dc 背侧纹状体 纹状体 基底节'],
+  ['putamen', '壳核 dcp 背侧纹状体 纹状体 基底节'],
+  ['pallidum', '苍白球 gp gpe gpi 基底节'],
+  ['thalamus', '丘脑 感觉中继站 间脑'],
+  ['precentral', '初级运动皮层 m1 中央前回 ba4 躯体运动网络 smn'],
+  ['postcentral', '初级体感皮层 s1 躯体感觉皮层 中央后回 ba1 ba2 ba3 躯体运动网络 smn'],
+  ['pericalcarine', '初级视觉皮层 v1 距状沟 纹状皮层 ba17 视觉网络'],
+  ['cuneus', '楔叶 v2 v3 视觉皮层 ba18 ba19'],
+  ['lingual', '舌回 lg 视觉皮层 ba18 ba19'],
+  ['fusiform', '梭状回 ffa 面孔识别区 ba37'],
+  ['transversetemporal', '初级听觉皮层 a1 颞横回 heschl ba41 ba42'],
+  ['superiortemporal', '颞上回 stg wernicke 韦尼克区 ba22 听觉语言'],
+  ['middletemporal', '颞中回 mtg ba21 语义记忆'],
+  ['inferiortemporal', '颞下回 itg ba20 物体识别'],
+  ['temporalpole', '颞极 tp ba38 语义记忆 概念表征'],
+  ['pineal', '松果体 褪黑素 昼夜节律 epiphysis'],
+  ['pituitary', '垂体 垂体柄 脑垂体 hypophysis 内分泌'],
+  ['hypothalamus', '下丘脑 体温 睡眠 节律 自主神经'],
+  ['mammillary', '乳头体 papez 记忆环路'],
+  ['fornix', '穹窿 前联合 papez 海马输出'],
+  ['scn', '视交叉上核 scn 生物钟 主起搏器'],
+  ['lgn', '外侧膝状体 外膝体 lgn 视觉中继'],
+  ['mgn', '内侧膝状体 内膝体 mgn 听觉中继'],
+  ['vta', '腹侧被盖区 vta 多巴胺 奖赏通路'],
+  ['gi', '巨细胞网状核 gi 脑干 延髓 运动起始'],
+  ['retina', '视网膜 间脑发生 视觉通路'],
+  ['eyeball', '眼球 玻璃体 眼睛'],
+  ['optic', '视神经 视交叉 视束 视觉通路'],
+  ['brain-stem', '脑干 中脑 脑桥 延髓'],
+  ['cerebellum', '小脑 运动协调'],
+  ['cc_', '胼胝体 左右半球连合纤维 corpus callosum'],
+  ['ventricle', '脑室 侧脑室 第三脑室 第四脑室 脑脊液 csf']
+];
+function getRegionAliases(item){
+  const key = (item.en + ' ' + item.cn).toLowerCase();
+  const hits = [];
+  REGION_ALIASES.forEach(([k, al]) => { if(key.includes(k)) hits.push(al); });
+  if(item.hemi === 'L') hits.push('左 left lh');
+  if(item.hemi === 'R') hits.push('右 right rh');
+  return hits.join(' ');
+}
+
     // Build Hierarchical Tree UI
     const treeEl = document.getElementById('tree');
     TREE.forEach(top => {
       const d1 = document.createElement('details'); d1.className = 'lvl1'; if(top.open) d1.open = true;
+      allDetails.push(d1);
       const topIds = [];
       top.children.forEach(ch => (byBranch[ch.id] || []).forEach(it => topIds.push(it.id)));
 
@@ -347,6 +441,7 @@ async function init() {
         const items = byBranch[ch.id] || [];
         if(!items.length) return;
         const d2 = document.createElement('details'); d2.className = 'lvl2'; if(ch.open) d2.open = true;
+        allDetails.push(d2);
         const ids = items.map(it => it.id);
         const s2 = document.createElement('summary');
         s2.innerHTML = `<span class="arrow">▸</span><input type="checkbox" checked onclick="event.stopPropagation()"><span>${ch.label}</span><span class="cnt">${items.length}</span>`;
@@ -361,12 +456,15 @@ async function init() {
         const box = document.createElement('div'); box.className = 'leaves';
         items.forEach(item => {
           const row = document.createElement('div'); row.className = 'leaf';
-          row.dataset.q = (item.cn + ' ' + item.en + ' ' + ch.label + ' ' + top.label).toLowerCase();
+          item.aliases = getRegionAliases(item);
+          row.dataset.q = (item.cn + ' ' + item.en + ' ' + item.aliases + ' ' + (item.note || '') + ' ' + ch.label + ' ' + top.label).toLowerCase();
           const vtxt = item.isAnchor ? '锚点' : `${item.vol.toFixed(2)} mL`;
           row.innerHTML = `<div class="leaf-l"><input type="checkbox" ${item.defOn?'checked':''}><span class="dot" style="background:${item.color}"></span><span class="leaf-name" title="${item.cn} (${item.en})">${item.cn}</span></div><span class="vol">${vtxt}</span>`;
           const chk = row.querySelector('input');
           chk.onchange = () => { byId[item.id].visible = chk.checked; syncAllParents(); };
-          row.querySelector('.leaf-name').onclick = () => focusItem(item);
+          const leafName = row.querySelector('.leaf-name');
+          leafName.onclick = () => selectItem(item);
+          leafName.ondblclick = () => focusItem(item);
           chks[item.id] = chk;
           box.appendChild(row);
           leafRows.push({row, d1, d2});
@@ -384,11 +482,21 @@ async function init() {
     };
 
     document.getElementById('search').oninput = e => {
-      const q = e.target.value.trim().toLowerCase();
+      const raw = e.target.value.trim().toLowerCase();
+      const toks = raw ? raw.split(/[\s,，、/+]+/).filter(Boolean) : [];
+      const d1Hits = new Set(), d2Hits = new Set();
       leafRows.forEach(({row, d1, d2}) => {
-        const hit = !q || row.dataset.q.includes(q);
+        const hit = !toks.length || toks.every(t => row.dataset.q.includes(t));
         row.style.display = hit ? 'flex' : 'none';
-        if(q && hit){ d1.open = true; d2.open = true; }
+        if(hit){ d1Hits.add(d1); d2Hits.add(d2); }
+      });
+      allDetails.forEach(d => {
+        if(!toks.length){ d.style.display = ''; }
+        else {
+          const show = d1Hits.has(d) || d2Hits.has(d);
+          d.style.display = show ? '' : 'none';
+          if(show) d.open = true;
+        }
       });
     };
 
@@ -488,6 +596,14 @@ async function init() {
     }, {passive: false, capture: true});
 
     renderer.domElement.addEventListener('dblclick', e => {
+      mouse.x = (e.clientX / innerWidth) * 2 - 1;
+      mouse.y = -(e.clientY / innerHeight) * 2 + 1;
+      ray.setFromCamera(mouse, camera);
+      const hits = ray.intersectObjects(meshList.filter(m => m.visible));
+      if(hits.length){
+        focusItem(hits[0].object.userData);
+        return;
+      }
       const h = hitSlice(e);
       if(h){
         const p = h.point;
@@ -509,6 +625,7 @@ async function init() {
     document.getElementById('sl-status').textContent = '160³ 实测 T1 就绪';
     preset('deep');
     snapSlicesToRAS([0, 0, 0]);
+    updateCameraCenter();
     document.getElementById('loading').classList.add('hidden');
   } catch (err) {
     document.getElementById('loading-msg').textContent = '加载失败：' + err.message;
@@ -516,7 +633,6 @@ async function init() {
   }
 }
 
-const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
 let downPos = null;
 renderer.domElement.addEventListener('pointerdown', e => downPos = [e.clientX, e.clientY]);
 renderer.domElement.addEventListener('pointerup', e => {
@@ -525,14 +641,318 @@ renderer.domElement.addEventListener('pointerup', e => {
   mouse.y = -(e.clientY / innerHeight) * 2 + 1;
   ray.setFromCamera(mouse, camera);
   const hits = ray.intersectObjects(meshList.filter(m => m.visible));
-  if(hits.length) focusItem(hits[0].object.userData);
+  if(hits.length) selectItem(hits[0].object.userData);
 });
 
-window.addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
+function updateCameraCenter() {
+  const W = innerWidth, H = innerHeight;
+  camera.aspect = W / H;
+  const sidebar = document.getElementById('panel');
+  const isCollapsed = !sidebar || sidebar.classList.contains('collapsed');
+  const isMobile = W <= 760;
+  if (!isCollapsed && !isMobile) {
+    const sideW = sidebar.getBoundingClientRect().right;
+    camera.setViewOffset(W, H, -sideW / 2, 0, W, H);
+  } else {
+    camera.clearViewOffset();
+  }
   camera.updateProjectionMatrix();
+}
+
+window.addEventListener('resize', () => {
+  updateCameraCenter();
   renderer.setSize(innerWidth, innerHeight);
 });
+
+// =========================================================================
+// Brain Scene Recipe Engine (Paste / Drag-Drop / Export / Built-in Presets)
+// =========================================================================
+const BUILTIN_RECIPES = {
+  dmn_midline: {
+    name: "DMN 中缝认脸 · 右半球内侧面",
+    camera: { pos: [-230, 5, 16], target: [0, 0, 0] },
+    shell: { visible: true, opacity: 0.10 },
+    slices: { x: false, y: false, z: false },
+    regions: [
+      { match: "ctx-rh-precuneus", color: "#06B6D4", opacity: 0.98 },
+      { match: "ctx-rh-posteriorcingulate", color: "#F43F5E", opacity: 0.98 },
+      { match: "ctx-rh-isthmuscingulate", color: "#A855F7", opacity: 0.98 },
+      { match: "ctx-rh-medialorbitofrontal", color: "#F59E0B", opacity: 0.98 },
+      { match: "ctx-rh-rostralanteriorcingulate", color: "#FB923C", opacity: 0.98 },
+      { match: "ctx-rh-superiorfrontal", color: "#60A5FA", opacity: 0.30 },
+      { match: "Right-Hippocampus", color: "#10B981", opacity: 0.96 },
+      { match: "Right-Amygdala", color: "#EF4444", opacity: 0.98 }
+    ]
+  },
+  dmn_3sub: {
+    name: "DMN 三大功能子系统（DMN-A / DMN-P / DMN-V）",
+    camera: { pos: [-235, 12, 35], target: [0, 0, 0] },
+    shell: { visible: true, opacity: 0.12 },
+    slices: { x: false, y: false, z: false },
+    regions: [
+      { match: "ctx-lh-medialorbitofrontal", color: "#F59E0B", opacity: 0.95 },
+      { match: "ctx-rh-medialorbitofrontal", color: "#F59E0B", opacity: 0.95 },
+      { match: "ctx-lh-rostralanteriorcingulate", color: "#F59E0B", opacity: 0.95 },
+      { match: "ctx-rh-rostralanteriorcingulate", color: "#F59E0B", opacity: 0.95 },
+      { match: "ctx-lh-posteriorcingulate", color: "#F43F5E", opacity: 0.96 },
+      { match: "ctx-rh-posteriorcingulate", color: "#F43F5E", opacity: 0.96 },
+      { match: "ctx-lh-precuneus", color: "#F43F5E", opacity: 0.94 },
+      { match: "ctx-rh-precuneus", color: "#F43F5E", opacity: 0.94 },
+      { match: "ctx-lh-isthmuscingulate", color: "#F43F5E", opacity: 0.94 },
+      { match: "ctx-rh-isthmuscingulate", color: "#F43F5E", opacity: 0.94 },
+      { match: "ctx-lh-inferiorparietal", color: "#F43F5E", opacity: 0.86 },
+      { match: "ctx-rh-inferiorparietal", color: "#F43F5E", opacity: 0.86 },
+      { match: "Left-Hippocampus", color: "#10B981", opacity: 0.96 },
+      { match: "Right-Hippocampus", color: "#10B981", opacity: 0.96 },
+      { match: "ctx-lh-parahippocampal", color: "#10B981", opacity: 0.94 },
+      { match: "ctx-rh-parahippocampal", color: "#10B981", opacity: 0.94 },
+      { match: "ctx-lh-entorhinal", color: "#10B981", opacity: 0.96 },
+      { match: "ctx-rh-entorhinal", color: "#10B981", opacity: 0.96 }
+    ]
+  },
+  triple_net: {
+    name: "三网络模型（DMN 暖金 · SN 翡翠绿 · CEN 电光蓝）",
+    camera: { pos: [0, -140, 235], target: [0, 0, 0] },
+    shell: { visible: true, opacity: 0.12 },
+    slices: { x: false, y: false, z: false },
+    regions: [
+      { match: "ctx-lh-medialorbitofrontal", color: "#F59E0B", opacity: 0.95 },
+      { match: "ctx-rh-medialorbitofrontal", color: "#F59E0B", opacity: 0.95 },
+      { match: "ctx-lh-posteriorcingulate", color: "#F59E0B", opacity: 0.96 },
+      { match: "ctx-rh-posteriorcingulate", color: "#F59E0B", opacity: 0.96 },
+      { match: "ctx-lh-precuneus", color: "#F59E0B", opacity: 0.94 },
+      { match: "ctx-rh-precuneus", color: "#F59E0B", opacity: 0.94 },
+      { match: "ctx-lh-insula", color: "#10B981", opacity: 0.95 },
+      { match: "ctx-rh-insula", color: "#10B981", opacity: 0.95 },
+      { match: "ctx-lh-caudalanteriorcingulate", color: "#10B981", opacity: 0.96 },
+      { match: "ctx-rh-caudalanteriorcingulate", color: "#10B981", opacity: 0.96 },
+      { match: "ctx-lh-rostralmiddlefrontal", color: "#38BDF8", opacity: 0.88 },
+      { match: "ctx-rh-rostralmiddlefrontal", color: "#38BDF8", opacity: 0.88 },
+      { match: "ctx-lh-superiorparietal", color: "#38BDF8", opacity: 0.85 },
+      { match: "ctx-rh-superiorparietal", color: "#38BDF8", opacity: 0.85 }
+    ]
+  },
+  dmn_deep: {
+    name: "DMN × 情绪记忆与奖赏深核立体环路",
+    camera: { pos: [-215, 25, 30], target: [0, 0, -5] },
+    shell: { visible: true, opacity: 0.10 },
+    slices: { x: false, y: false, z: false },
+    regions: [
+      { match: "ctx-lh-medialorbitofrontal", color: "#F59E0B", opacity: 0.65 },
+      { match: "ctx-rh-medialorbitofrontal", color: "#F59E0B", opacity: 0.65 },
+      { match: "ctx-lh-posteriorcingulate", color: "#F43F5E", opacity: 0.72 },
+      { match: "ctx-rh-posteriorcingulate", color: "#F43F5E", opacity: 0.72 },
+      { match: "ctx-lh-precuneus", color: "#F43F5E", opacity: 0.45 },
+      { match: "ctx-rh-precuneus", color: "#F43F5E", opacity: 0.45 },
+      { match: "Left-Hippocampus", color: "#10B981", opacity: 0.96 },
+      { match: "Right-Hippocampus", color: "#10B981", opacity: 0.96 },
+      { match: "Left-Amygdala", color: "#EF4444", opacity: 0.98 },
+      { match: "Right-Amygdala", color: "#EF4444", opacity: 0.98 },
+      { match: "Left-Accumbens-area", color: "#A855F7", opacity: 0.98 },
+      { match: "Right-Accumbens-area", color: "#A855F7", opacity: 0.98 },
+      { match: "Left-Thalamus", color: "#60A5FA", opacity: 0.42 },
+      { match: "Right-Thalamus", color: "#60A5FA", opacity: 0.42 },
+      { match: 9901, color: "#22C55E", opacity: 0.98 },
+      { match: 9954, color: "#FACC15", opacity: 0.98 }
+    ]
+  }
+};
+
+function setRecipeMsg(msg, isErr){
+  const el = document.getElementById('recipe-msg');
+  if(!el) return;
+  el.textContent = msg;
+  el.style.color = isErr ? '#FDA4AF' : '#86EFAC';
+}
+
+window.resetRecipeColors = function(){
+  meshList.forEach(m => {
+    const it = m.userData;
+    m.material.color.set(it.color);
+    m.material.opacity = it.opacity;
+    m.material.transparent = it.opacity < 0.99;
+    m.material.depthWrite = it.opacity >= 0.65;
+    m.material.emissive.set(it.isAnchor ? it.color : '#000000');
+    m.material.emissiveIntensity = it.isAnchor ? 0.35 : 0.0;
+    m.material.needsUpdate = true;
+  });
+  setRecipeMsg('已恢复全部脑区默认颜色与透明度。', false);
+};
+
+function findMatchesForRule(key){
+  if(typeof key === 'number') return byId[key] ? [byId[key]] : [];
+  const raw = String(key || '').trim();
+  if(!raw) return [];
+  if(/^\d+$/.test(raw) && byId[parseInt(raw, 10)]) return [byId[parseInt(raw, 10)]];
+  const low = raw.toLowerCase();
+  // 1. Exact en/cn match first
+  const exact = meshList.filter(m => m.userData.en.toLowerCase() === low || m.userData.cn.toLowerCase() === low);
+  if(exact.length) return exact;
+  // 2. Multi-token match across cn, en, and functional/Brodmann aliases (e.g. "右 RSC", "dmPFC", "压后皮层")
+  const toks = low.split(/[\s,，、/+]+/).filter(Boolean);
+  return meshList.filter(m => {
+    const hay = (m.userData.cn + ' ' + m.userData.en + ' ' + (m.userData.aliases || '')).toLowerCase();
+    return toks.every(t => hay.includes(t));
+  });
+}
+
+function parseRecipeText(raw){
+  let s = String(raw || '').trim();
+  // Strip markdown ```json ... ``` fences if pasted directly from Obsidian
+  const fence = s.match(/```(?:json|txt|recipe)?\s*([\s\S]*?)```/i);
+  if(fence) s = fence[1].trim();
+  return JSON.parse(s);
+}
+
+window.applyRecipeObj = function(rec){
+  if(!rec || typeof rec !== 'object') throw new Error('配方必须是 JSON 对象');
+  // Restore defaults first so previous recipe overrides don't leak
+  meshList.forEach(m => {
+    const it = m.userData;
+    m.material.color.set(it.color);
+    m.material.opacity = it.opacity;
+    m.material.transparent = it.opacity < 0.99;
+    m.material.depthWrite = it.opacity >= 0.65;
+    m.material.emissive.set(it.isAnchor ? it.color : '#000000');
+    m.material.emissiveIntensity = it.isAnchor ? 0.35 : 0.0;
+    m.material.needsUpdate = true;
+  });
+
+  let matchedCount = 0;
+  const unmatched = [];
+  if(Array.isArray(rec.regions)){
+    // Hide all meshes first, then light up recipe regions
+    meshList.forEach(m => { m.visible = false; if(chks[m.userData.id]) chks[m.userData.id].checked = false; });
+    rec.regions.forEach(entry => {
+      const rule = (typeof entry === 'string' || typeof entry === 'number') ? { match: entry } : entry;
+      const hits = findMatchesForRule(rule.match ?? rule.id ?? rule.en ?? rule.cn);
+      if(!hits.length){ unmatched.push(String(rule.match ?? rule.id ?? '?')); return; }
+      hits.forEach(m => {
+        m.visible = true;
+        if(chks[m.userData.id]) chks[m.userData.id].checked = true;
+        if(rule.color){
+          m.material.color.set(rule.color);
+          if(m.userData.isAnchor) m.material.emissive.set(rule.color);
+        }
+        if(typeof rule.opacity === 'number'){
+          m.material.opacity = rule.opacity;
+          m.material.transparent = rule.opacity < 0.99;
+          m.material.depthWrite = rule.opacity >= 0.65;
+        }
+        m.material.needsUpdate = true;
+        matchedCount++;
+      });
+    });
+    syncAllParents();
+  }
+
+  if(rec.shell && typeof rec.shell === 'object' && shellMesh && sMat){
+    if(typeof rec.shell.visible === 'boolean'){
+      shellMesh.visible = rec.shell.visible;
+      const cs = document.getElementById('chk-shell'); if(cs) cs.checked = rec.shell.visible;
+    }
+    if(typeof rec.shell.opacity === 'number'){
+      sMat.opacity = rec.shell.opacity;
+      const so = document.getElementById('shell-op'); if(so) so.value = String(rec.shell.opacity);
+    }
+  }
+
+  if(rec.slices && typeof rec.slices === 'object' && pSag && pCor && pAx){
+    const map = [['x', pSag.mesh, 'chk-sx'], ['y', pCor.mesh, 'chk-sy'], ['z', pAx.mesh, 'chk-sz']];
+    map.forEach(([k, pl, cid]) => {
+      if(typeof rec.slices[k] === 'boolean' && pl){
+        pl.visible = rec.slices[k];
+        const el = document.getElementById(cid); if(el) el.checked = rec.slices[k];
+      }
+    });
+    if(typeof rec.slices.opacity === 'number'){
+      [pSag.mat, pCor.mat, pAx.mat].forEach(mt => { if(mt) mt.opacity = rec.slices.opacity; });
+      const so = document.getElementById('sl-op'); if(so) so.value = String(rec.slices.opacity);
+    }
+    if(Array.isArray(rec.slices.ras) && rec.slices.ras.length === 3 && typeof snapSlicesToRAS === 'function'){
+      snapSlicesToRAS(rec.slices.ras);
+    }
+  }
+
+  if(rec.camera && typeof rec.camera === 'object'){
+    if(Array.isArray(rec.camera.pos) && rec.camera.pos.length === 3){
+      camera.position.set(rec.camera.pos[0], rec.camera.pos[1], rec.camera.pos[2]);
+    }
+    if(Array.isArray(rec.camera.target) && rec.camera.target.length === 3){
+      controls.target.set(rec.camera.target[0], rec.camera.target[1], rec.camera.target[2]);
+    }
+    controls.update();
+  }
+
+  const label = rec.name ? `「${rec.name}」` : '自定义配方';
+  const warn = unmatched.length ? `（未匹配: ${unmatched.slice(0,3).join(', ')}）` : '';
+  setRecipeMsg(`已应用 ${label} · 点亮 ${matchedCount} 个脑区${warn}`, unmatched.length > 0 && matchedCount === 0);
+};
+
+window.applyRecipeFromBox = function(){
+  try{
+    const rec = parseRecipeText(document.getElementById('recipe-txt').value);
+    applyRecipeObj(rec);
+  }catch(err){
+    setRecipeMsg('配方解析失败：' + err.message, true);
+  }
+};
+
+window.applyBuiltinRecipe = function(key){
+  const rec = BUILTIN_RECIPES[key];
+  if(!rec) return;
+  document.getElementById('recipe-txt').value = JSON.stringify(rec, null, 2);
+  applyRecipeObj(rec);
+};
+
+window.exportCurrentRecipe = async function(){
+  const vis = meshList.filter(m => m.visible).map(m => ({
+    match: m.userData.cn,
+    id: m.userData.id,
+    color: '#' + m.material.color.getHexString().toUpperCase(),
+    opacity: Math.round(m.material.opacity * 100) / 100
+  }));
+  const rec = {
+    name: "我的自定义 5T 脑区配方",
+    camera: {
+      pos: [Math.round(camera.position.x), Math.round(camera.position.y), Math.round(camera.position.z)],
+      target: [Math.round(controls.target.x), Math.round(controls.target.y), Math.round(controls.target.z)]
+    },
+    shell: { visible: !!(shellMesh && shellMesh.visible), opacity: sMat ? Math.round(sMat.opacity * 100) / 100 : 0.16 },
+    slices: {
+      x: !!(pSag && pSag.mesh.visible),
+      y: !!(pCor && pCor.mesh.visible),
+      z: !!(pAx && pAx.mesh.visible),
+      opacity: pSag ? Math.round(pSag.mat.opacity * 100) / 100 : 0.88
+    },
+    regions: vis
+  };
+  const txt = JSON.stringify(rec, null, 2);
+  document.getElementById('recipe-txt').value = txt;
+  try{
+    await navigator.clipboard.writeText(txt);
+    setRecipeMsg(`已导出当前画面（${vis.length} 个脑区）并复制到剪贴板！`, false);
+  }catch(_){
+    setRecipeMsg(`已导出当前画面（${vis.length} 个脑区）到上方文本框，可直接全选复制。`, false);
+  }
+};
+
+// Drag & Drop .json / .txt recipe files onto textarea OR anywhere on the 3D window
+function handleRecipeDrop(e){
+  e.preventDefault(); e.stopPropagation();
+  const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const txt = String(reader.result || '');
+    const box = document.getElementById('recipe-box'); if(box) box.open = true;
+    document.getElementById('recipe-txt').value = txt;
+    applyRecipeFromBox();
+  };
+  reader.readAsText(f, 'utf-8');
+}
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', handleRecipeDrop);
 
 init();
 (function loop(){ requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); })();
