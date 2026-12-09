@@ -64,6 +64,10 @@
 - **主页整脑替换（分色功能模块 × 视觉发生与丘脑中继通路）**：`scripts/build-homepage-modules.py` 从 `assets/brain-atlas/atlas-data.json.gz` 提取并压缩生成 `assets/brain/human-brain-modules.json.gz`（约 634 KB），`assets/brain-mesh.js` 采用分通道深度渲染与 Fresnel 轮廓高光：分脑叶微色差半透明皮层外壳 + 平滑靛蓝半透明小脑/脑干 + 完整「双侧眼球 → 视网膜 → 视神经/视交叉/视束 → 丘脑 → ★LGN / ★MGN」视觉通路 + 海马/杏仁核/内嗅皮层/纹状体/NAc/松果体/SCN/下丘脑/垂体分色高亮与精准引导线标注；保留 `human-brain.json`、`human-brain-lite.json`、`surface.svg` 静态回退并同步重绘 `assets/brain/card-mri.png`。
 - **新增 3D 融合交互页**：`brain-atlas.html`（入口位于首页左侧 Hero 区「5T 切片 × 114 脑区图谱 ↗」、脑图工具栏及页尾「个人工具」）。将 114 个 3D 结构网格、玻璃脑外壳与 160³ 真实 5T T1 体数据拆分为外部 gzip 压缩静态资源 `assets/brain-atlas/atlas-data.json.gz`（4.23 MB）与 `assets/brain-atlas/t1-volume-160.raw.gz`（1.94 MB），在浏览器端用 `DecompressionStream('gzip')` 并行懒加载解压，保留四级解剖层级树、左右皮层独立开关、玻璃脑/皮层透明度调节、Shift+拖/滚轮/双击切片三面交汇及点击脑区自动切到中心功能。
 - **AC–PC 与正中矢状面刚体校正**：对 114 个 3D 结构与 160³ T1 体数据应用纯刚体 $SO(3)$ 旋转校正（消除扫描仪原始头位偏斜 `yaw=+9.87°, roll=+5.52°, pitch=+10.51°`），体数据重采样至以 AC–PC 为中心的 `[-111.3, 111.3]` mm 正交网格，使 X/Y/Z 三正交切面笔直对称；同步重生成首页 `assets/brain/human-brain-modules.json.gz`（661.7 KB）并更新 `assets/brain-mesh.js` 中 9 处解剖标注坐标。
+- **2026-12-10 新增 1×3 二维三视角脑区切片页（`brain-slices.html`）**：
+  - 由 `scripts/build-brain-slices-assets.py` 基于同一 AC–PC 160³ 正交网格生成轻量体素分割资产 `assets/brain-atlas/label-volume-160.raw.gz`（120.9 KB，覆盖 109 个体素化结构）与 `assets/brain-atlas/slices-meta.json.gz`（7.9 KB，含 114 结构元信息、解剖树及 5 个微核团锚点球坐标），并直接复用现有 `assets/brain-atlas/t1-volume-160.raw.gz`（零额外 T1 负载）。
+  - 共享模块 `assets/brain-atlas/brain-common.js` 提供神经科学中英文/缩写别名字典（支持「豆状核」「岛叶」「扣带回」「RSC」「dmPFC」等检索）、大叶经典配色与细分区原色切换、内置脑区配方（经典解剖、深核微核团、DMN、三网络、视觉全通路）及 `localStorage` 双向状态同步。
+  - 页面横向 1×3 并排展示**轴位（Axial · Z）｜矢状位（Sagittal · X）｜冠状位（Coronal · Y）**（窄屏自动堆叠），支持三视图十字准星点击联动、滚轮/滑块逐层翻页、缩放/右键拖移/重置、勾选脑区实时半透明彩色掩膜 + 轮廓边界 + 防重叠中英文标签 + 悬停解剖拾取，以及与 `brain-atlas.html` 3D 融合台和首页的双向无缝切换。
 - **脱敏检查**：公开仓库不含医院名称、原始 DICOM 编号或本地磁盘路径。
 
 ### 2026-11-18 脑机交互原型：实物照片 + 原动画

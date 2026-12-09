@@ -1,0 +1,1840 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>5T 个人脑 1×3 二维三视角脑区切片图谱 · 时子延 Ziyan Shi</title>
+<meta name="description" content="Personal 5T ultra-high-field MRI 1x3 triplanar 2D slice atlas (Axial, Sagittal, Coronal) with real-time 114 FastSurfer region color overlays, bilingual labels, and synchronized crosshairs.">
+<link rel="icon" href="/szy.ico">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+*{box-sizing:border-box}
+:root{
+  --bg:#060A10;
+  --panel:#0D1524;
+  --card:#0B1220;
+  --border:#1F2D40;
+  --border-hi:#334863;
+  --text:#E2E8F0;
+  --muted:#94A3B8;
+  --dim:#64748B;
+  --ax:#38BDF8;
+  --sag:#F59E0B;
+  --cor:#10B981;
+  --accent:#38BDF8;
+}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'IBM Plex Sans','PingFang SC','Microsoft YaHei',sans-serif;-webkit-font-smoothing:antialiased}
+body{display:flex;flex-direction:column}
+
+/* Top bar */
+#topbar{height:48px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;background:#0B1220f2;border-bottom:1px solid var(--border);z-index:20}
+.tb-left,.tb-right{display:flex;align-items:center;gap:8px;min-width:0}
+.nav-pill{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:7px;background:#131E31;border:1px solid var(--border-hi);color:var(--text);text-decoration:none;font-size:12px;font-weight:500;white-space:nowrap;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.nav-pill:hover{background:#1D3250;border-color:#58A6FF;color:#fff}
+.nav-pill.primary{background:#16324F;border-color:#38BDF8;color:#E0F2FE}
+.nav-pill.primary:hover{background:#1F4A75;color:#fff}
+.tb-title{font-size:13px;font-weight:700;color:#F8FAFC;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:4px}
+.tb-title small{font-weight:400;color:var(--muted);margin-left:6px;font-size:11.5px}
+.seg-group{display:inline-flex;background:#09101B;border:1px solid var(--border);border-radius:7px;padding:2px;gap:2px}
+.seg-btn{background:transparent;color:var(--muted);border:none;border-radius:5px;padding:4px 8px;font-size:11.5px;cursor:pointer;white-space:nowrap;transition:background .12s,color .12s}
+.seg-btn:hover{color:#fff;background:#162235}
+.seg-btn.active{background:#234973;color:#F8FAFC;font-weight:600}
+.tb-btn{background:#131E31;color:var(--text);border:1px solid var(--border);border-radius:7px;padding:5px 9px;font-size:11.5px;cursor:pointer;white-space:nowrap;transition:all .15s}
+.tb-btn:hover{background:#1D3250;border-color:#58A6FF;color:#fff}
+.tb-btn.active{background:#1B3C5E;border-color:#38BDF8;color:#E0F2FE}
+#panel-toggle{display:none}
+
+/* Main workspace */
+#workspace{flex:1;min-height:0;display:flex;overflow:hidden}
+
+/* Left sidebar */
+#panel{width:340px;flex-shrink:0;display:flex;flex-direction:column;background:var(--panel);border-right:1px solid var(--border);padding:12px 13px;overflow:hidden;z-index:12}
+.panel-head h1{margin:0 0 2px;font-size:15px;color:#F8FAFC;font-weight:700}
+.panel-head .sub{margin:0 0 8px;font-size:11px;color:var(--muted);line-height:1.4}
+.btns{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:8px}
+.btns button,.recipe-btns button{background:#172336;color:var(--text);border:1px solid #2A3B52;border-radius:6px;padding:5px 4px;font-size:11px;cursor:pointer;transition:all .12s}
+.btns button:hover,.recipe-btns button:hover{background:#244B78;border-color:#58A6FF;color:#fff}
+.btns button.on{background:#1F4B7A;border-color:#38BDF8;color:#F0F9FF;font-weight:600}
+
+.ctrl-block{border-top:1px solid var(--border);padding:7px 0 4px;margin-bottom:4px}
+.row-op{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:#CBD5E1;margin-bottom:5px}
+.row-op label{display:flex;align-items:center;gap:5px;cursor:pointer}
+.row-op input[type="range"]{width:128px;accent-color:#38BDF8;cursor:pointer}
+.row-op .val-tag{font-family:Consolas,monospace;font-size:10.5px;color:var(--muted);min-width:34px;text-align:right}
+
+/* Recipe accordion */
+#recipe-box{margin:2px 0 8px;padding:6px 8px;background:#09101C;border:1px solid var(--border);border-radius:8px}
+#recipe-box>summary{cursor:pointer;font-size:11.5px;font-weight:700;color:#A78BFA;list-style:none;display:flex;justify-content:space-between;align-items:center;user-select:none}
+#recipe-box>summary::-webkit-details-marker{display:none}
+.recipe-btns{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:6px 0}
+#recipe-txt{width:100%;background:#060B14;color:#E2E8F0;border:1px solid #2A3B52;border-radius:6px;padding:5px 7px;font-family:Consolas,monospace;font-size:10.5px;resize:vertical;outline:none}
+#recipe-txt:focus{border-color:#818CF8}
+.recipe-actions{display:grid;grid-template-columns:1fr 1fr auto;gap:4px;margin-top:5px}
+.recipe-actions button{background:#172336;color:var(--text);border:1px solid #2A3B52;border-radius:5px;padding:4px 6px;font-size:11px;cursor:pointer}
+.recipe-actions button.apply{background:#1E1B4B;border-color:#6366F1;color:#E0E7FF}
+.recipe-actions button:hover{filter:brightness(1.18)}
+#recipe-msg{margin-top:4px;font-size:10.5px;color:var(--muted);line-height:1.35}
+
+/* Search & Tree */
+.search-wrap{position:relative;margin-bottom:7px}
+#search{width:100%;background:#080E18;color:#F8FAFC;border:1px solid #2D3F58;border-radius:7px;padding:6px 28px 6px 10px;font-size:12px;outline:none}
+#search:focus{border-color:#38BDF8}
+#search-clear{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--dim);cursor:pointer;font-size:13px;display:none;padding:2px 4px}
+#search-clear:hover{color:#fff}
+.sel-summary{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:5px;padding:0 2px}
+.sel-summary strong{color:#38BDF8;font-family:Consolas,monospace}
+
+#tree{overflow-y:auto;flex:1;padding-right:3px;min-height:0}
+#tree::-webkit-scrollbar{width:6px}
+#tree::-webkit-scrollbar-thumb{background:#233247;border-radius:3px}
+#tree details{margin-bottom:4px}
+#tree summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:6px;user-select:none}
+#tree summary::-webkit-details-marker{display:none}
+.lvl1>summary{background:#142033;color:#F8FAFC;font-size:12px;font-weight:700;border:1px solid #223247}
+.lvl2{margin-left:10px;margin-top:3px;border-left:1px solid #223247;padding-left:5px}
+.lvl2>summary{color:#93C5FD;font-size:11.5px;font-weight:600}
+.lvl2>summary:hover,.lvl1>summary:hover{background:#1B2C45}
+.arrow{font-size:10px;color:var(--dim);width:11px;display:inline-block;transition:transform .15s}
+details[open]>summary>.arrow{transform:rotate(90deg)}
+.cnt{margin-left:auto;font-size:10px;color:var(--dim);font-family:Consolas,monospace}
+.leaves{margin-left:12px;padding-left:4px;border-left:1px dashed #1D2B3E}
+.leaf{display:flex;align-items:center;justify-content:space-between;padding:3px 5px;font-size:11.5px;border-radius:5px;transition:background .1s}
+.leaf:hover{background:#16243A}
+.leaf.focused{background:#1A3352;outline:1px solid #38BDF855}
+.leaf-l{display:flex;align-items:center;gap:6px;overflow:hidden;min-width:0}
+.leaf-name{cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.leaf-name:hover{color:#38BDF8;text-decoration:underline}
+.vol{font-size:10px;color:var(--muted);font-family:Consolas,monospace;flex-shrink:0;margin-left:6px}
+.dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;border:1px solid rgba(255,255,255,0.22)}
+
+/* Right 1x3 Stage */
+#stage{flex:1;min-width:0;display:flex;flex-direction:column;padding:10px 12px 10px;gap:10px;overflow:hidden}
+#grid-1x3{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+
+.slice-card{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--card);border:1px solid var(--border);border-radius:11px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,0.35)}
+.slice-card.ax{border-top:2px solid var(--ax)}
+.slice-card.sag{border-top:2px solid var(--sag)}
+.slice-card.cor{border-top:2px solid var(--cor)}
+.slice-card.active-pane{border-color:#355070}
+
+.slice-head{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 10px;background:#0E1728;border-bottom:1px solid var(--border);flex-shrink:0}
+.slice-badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#F8FAFC}
+.slice-badge .axis-dot{width:8px;height:8px;border-radius:50%}
+.slice-card.ax .axis-dot{background:var(--ax)}
+.slice-card.sag .axis-dot{background:var(--sag)}
+.slice-card.cor .axis-dot{background:var(--cor)}
+.slice-meta{display:flex;align-items:center;gap:6px;font-family:Consolas,monospace;font-size:11px;color:#CBD5E1}
+.slice-mm{color:var(--muted);font-size:10.5px}
+.zoom-mini{display:inline-flex;align-items:center;gap:2px}
+.zoom-mini button{background:#162235;color:#CBD5E1;border:1px solid #26364D;border-radius:4px;width:20px;height:20px;font-size:12px;line-height:1;cursor:pointer;padding:0;display:inline-flex;align-items:center;justify-content:center}
+.zoom-mini button:hover{background:#244B78;color:#fff;border-color:#58A6FF}
+
+.slice-viewport{position:relative;flex:1;min-height:0;background:#03060B;overflow:hidden;cursor:crosshair;touch-action:none;user-select:none}
+.slice-viewport canvas{display:block;width:100%;height:100%}
+.orient{position:absolute;font-size:10.5px;font-weight:700;font-family:Consolas,monospace;color:rgba(203,213,225,0.72);background:rgba(6,10,16,0.58);padding:1px 5px;border-radius:4px;pointer-events:none;letter-spacing:.5px}
+.orient.top{top:6px;left:50%;transform:translateX(-50%)}
+.orient.bottom{bottom:6px;left:50%;transform:translateX(-50%)}
+.orient.left{left:6px;top:50%;transform:translateY(-50%)}
+.orient.right{right:6px;top:50%;transform:translateY(-50%)}
+.hover-tip{position:absolute;pointer-events:none;z-index:5;display:none;background:rgba(10,16,28,0.92);border:1px solid #38BDF8aa;border-radius:6px;padding:4px 8px;font-size:11px;color:#F8FAFC;white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,0.55);backdrop-filter:blur(6px)}
+.hover-tip .ht-en{color:#94A3B8;font-size:10px;font-family:Consolas,monospace;margin-left:5px}
+
+.slice-foot{display:flex;align-items:center;gap:6px;padding:6px 10px;background:#0D1524;border-top:1px solid var(--border);flex-shrink:0}
+.step-btn{background:#162235;color:#CBD5E1;border:1px solid #26364D;border-radius:5px;width:24px;height:22px;font-size:13px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.step-btn:hover{background:#244B78;color:#fff;border-color:#58A6FF}
+.slice-slider{flex:1;cursor:pointer;margin:0}
+.slice-card.ax .slice-slider{accent-color:var(--ax)}
+.slice-card.sag .slice-slider{accent-color:var(--sag)}
+.slice-card.cor .slice-slider{accent-color:var(--cor)}
+
+/* Bottom Inspector & Active Slice Legend */
+#inspector{flex-shrink:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;background:#0C1423;border:1px solid var(--border);border-radius:10px;min-height:54px}
+.insp-left{display:flex;align-items:center;gap:10px;min-width:0;flex:0 1 auto}
+.insp-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0;background:#334155;border:1.5px solid rgba(255,255,255,0.28)}
+.insp-text{min-width:0}
+.insp-main{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.insp-cn{font-size:13px;font-weight:700;color:#F8FAFC}
+.insp-en{font-size:11px;color:var(--muted);font-family:Consolas,monospace}
+.insp-state{font-size:10px;padding:1px 6px;border-radius:4px;background:#16243A;color:#93C5FD;border:1px solid #263B57}
+.insp-sub{font-size:11px;color:var(--muted);margin-top:2px;font-family:Consolas,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.insp-action{background:#18304D;color:#E0F2FE;border:1px solid #38BDF8;border-radius:6px;padding:4px 9px;font-size:11px;cursor:pointer;white-space:nowrap;flex-shrink:0;display:none}
+.insp-action:hover{background:#244C7A}
+.insp-chips{display:flex;align-items:center;gap:5px;overflow-x:auto;max-width:48%;padding-bottom:2px}
+.insp-chips::-webkit-scrollbar{height:4px}
+.insp-chips::-webkit-scrollbar-thumb{background:#233247;border-radius:2px}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;background:#131E31;border:1px solid #25354B;color:#CBD5E1;font-size:11px;white-space:nowrap;cursor:pointer;transition:all .12s}
+.chip:hover{background:#1E324F;border-color:#58A6FF;color:#fff}
+.chip .cdot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+
+/* Loading overlay */
+#loading{position:fixed;inset:0;background:#060A10ee;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;z-index:50;font-size:13px;color:#CBD5E1}
+#loading.hidden{display:none}
+.spinner{width:28px;height:28px;border:2.5px solid #1E293B;border-top-color:#38BDF8;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Responsive */
+@media (max-width:1180px){
+  .tb-title small{display:none}
+  #panel{width:300px}
+}
+@media (max-width:960px){
+  html,body{overflow:auto;height:auto;min-height:100%}
+  #topbar{position:sticky;top:0;height:auto;flex-wrap:wrap;padding:8px 10px}
+  .tb-left,.tb-right{flex-wrap:wrap}
+  .tb-title{display:none}
+  #panel-toggle{display:inline-flex}
+  #workspace{flex-direction:column;overflow:visible}
+  #panel{width:100%;max-height:54vh;border-right:none;border-bottom:1px solid var(--border)}
+  #panel.collapsed{display:none}
+  #stage{overflow:visible;padding:10px}
+  #grid-1x3{grid-template-columns:1fr;gap:12px}
+  .slice-viewport{aspect-ratio:1 / 1;min-height:280px}
+  #inspector{flex-direction:column;align-items:flex-start}
+  .insp-chips{max-width:100%}
+}
+</style>
+</head>
+<body>
+<div id="loading"><div class="spinner"></div><div id="loading-msg">正在加载 5T 个人脑 160³ T1 与 114 脑区体素分割图谱…</div></div>
+
+<header id="topbar">
+  <div class="tb-left">
+    <a class="nav-pill" href="/">← 主页</a>
+    <a class="nav-pill primary" id="link-3d" href="/brain-atlas.html?sync=1">🧊 3D 立体融合视图</a>
+    <button class="nav-pill" id="panel-toggle" type="button">脑区面板</button>
+    <span class="tb-title">5T 个人脑 · 1×3 二维脑区切片<small>轴位 · 矢状位 · 冠状位联动</small></span>
+  </div>
+  <div class="tb-right">
+    <div class="seg-group" role="group" aria-label="配色模式">
+      <button type="button" class="seg-btn active" id="cm-lobe" data-cm="lobe" title="按大脑叶与经典解剖分组配色（参考图风格）">大叶经典</button>
+      <button type="button" class="seg-btn" id="cm-region" data-cm="region" title="按 114 个细分区独立原色显示">细分区原色</button>
+    </div>
+    <div class="seg-group" role="group" aria-label="标签显示">
+      <button type="button" class="seg-btn active" data-lang="cn">中文</button>
+      <button type="button" class="seg-btn" data-lang="bi">中+EN</button>
+      <button type="button" class="seg-btn" data-lang="en">EN</button>
+      <button type="button" class="seg-btn" data-lang="off">关标签</button>
+    </div>
+    <button type="button" class="tb-btn active" id="btn-cross" title="显示/隐藏三视图十字准星 (C)">╋ 准星</button>
+    <button type="button" class="tb-btn" id="btn-lr" title="切换神经学 (L|R) 与放射学 (R|L) 左右视角">L | R</button>
+    <button type="button" class="tb-btn" id="btn-reset-view" title="重置三视图缩放与平移 (R)">↺ 重置</button>
+  </div>
+</header>
+
+<div id="workspace">
+  <aside id="panel">
+    <div class="panel-head">
+      <h1>114 脑区 2D 平面标记台</h1>
+      <p class="sub">勾选任意脑区实时叠加彩色掩膜 · 点击切片三视图准星联动 · 滚轮翻层 / Ctrl+滚轮缩放 / 右键拖移</p>
+    </div>
+
+    <div class="btns">
+      <button type="button" id="pre-classic" onclick="preset('classic_2d')">经典解剖</button>
+      <button type="button" id="pre-deep" onclick="preset('deep')">深核+微核团</button>
+      <button type="button" id="pre-all" onclick="preset('all')">全脑默认</button>
+      <button type="button" id="btn-lh" onclick="toggleHemi('L')">左皮层 ✓</button>
+      <button type="button" id="btn-rh" onclick="toggleHemi('R')">右皮层 ✓</button>
+      <button type="button" id="pre-none" onclick="preset('none')">清空脑区</button>
+    </div>
+
+    <div class="ctrl-block">
+      <div class="row-op">
+        <span>脑区掩膜透明度</span>
+        <input type="range" id="mask-op" min="0.12" max="0.92" step="0.02" value="0.56">
+        <span class="val-tag" id="mask-op-val">56%</span>
+      </div>
+      <div class="row-op">
+        <label><input type="checkbox" id="chk-contour" checked>高亮脑区轮廓边界</label>
+        <label><input type="checkbox" id="chk-lobe-merge" checked>大叶合并标签</label>
+      </div>
+      <div class="row-op">
+        <span>T1 灰阶对比度</span>
+        <input type="range" id="t1-contrast" min="0.65" max="1.75" step="0.05" value="1.10">
+        <span class="val-tag" id="t1-contrast-val">1.10</span>
+      </div>
+    </div>
+
+    <details id="recipe-box">
+      <summary><span>🧪 脑区视图配方（与 3D 互通）</span><span style="font-size:10px;color:#64748B;font-weight:400">展开/收起</span></summary>
+      <div class="recipe-btns">
+        <button type="button" onclick="applyBuiltinRecipe('classic_atlas')">经典脑叶+深核</button>
+        <button type="button" onclick="applyBuiltinRecipe('visual_pathway')">视觉全通路</button>
+        <button type="button" onclick="applyBuiltinRecipe('dmn_midline')">DMN 中缝认脸</button>
+        <button type="button" onclick="applyBuiltinRecipe('dmn_3sub')">DMN 三子系统</button>
+        <button type="button" onclick="applyBuiltinRecipe('triple_net')">三网络模型</button>
+        <button type="button" onclick="applyBuiltinRecipe('deep_nuclei')">深核×微核团</button>
+      </div>
+      <textarea id="recipe-txt" rows="4" placeholder="粘贴 JSON 配方，或拖入 .json/.txt 文件（兼容 3D 工作台与 Obsidian 代码块）"></textarea>
+      <div class="recipe-actions">
+        <button type="button" class="apply" onclick="applyRecipeFromBox()">应用配方</button>
+        <button type="button" onclick="exportCurrentRecipe()">复制当前配方</button>
+        <button type="button" onclick="resetCustomColors()" title="恢复全部默认颜色">原色</button>
+      </div>
+      <div id="recipe-msg">支持中文/英文/缩写匹配（如 豆状核、岛叶、RSC、dmPFC）。</div>
+    </details>
+
+    <div class="search-wrap">
+      <input id="search" type="text" placeholder="搜索脑区/别名：豆状核 / 岛叶 / 扣带回 / 丘脑 / RSC / 海马...">
+      <button type="button" id="search-clear" aria-label="清除搜索">✕</button>
+    </div>
+
+    <div class="sel-summary">
+      <span>已勾选 <strong id="sel-count">0</strong> / <span id="total-count">114</span> 脑区</span>
+      <span>点脑区名跳转至中心层</span>
+    </div>
+
+    <div id="tree"></div>
+  </aside>
+
+  <main id="stage">
+    <section id="grid-1x3" aria-label="1×3 二维三视角 MRI 切片">
+      <!-- 1. Axial (Z) -->
+      <article class="slice-card ax" id="card-ax" data-view="ax">
+        <div class="slice-head">
+          <span class="slice-badge"><span class="axis-dot"></span>轴位 Axial · Z</span>
+          <div class="slice-meta">
+            <span id="readout-ax">Z 80</span>
+            <span class="slice-mm" id="mm-ax">0.0 mm</span>
+            <div class="zoom-mini">
+              <button type="button" data-zoom="ax:-1" title="缩小">−</button>
+              <button type="button" data-zoom="ax:+1" title="放大">+</button>
+            </div>
+          </div>
+        </div>
+        <div class="slice-viewport" id="vp-ax">
+          <canvas id="cv-ax"></canvas>
+          <span class="orient top">A</span>
+          <span class="orient bottom">P</span>
+          <span class="orient left" id="or-ax-l">L</span>
+          <span class="orient right" id="or-ax-r">R</span>
+          <div class="hover-tip" id="tip-ax"></div>
+        </div>
+        <div class="slice-foot">
+          <button type="button" class="step-btn" data-step="z:-1" aria-label="轴位下一层">‹</button>
+          <input type="range" class="slice-slider" id="sl-z" min="0" max="159" value="80" aria-label="轴位 Z 切片">
+          <button type="button" class="step-btn" data-step="z:+1" aria-label="轴位上一层">›</button>
+        </div>
+      </article>
+
+      <!-- 2. Sagittal (X) -->
+      <article class="slice-card sag" id="card-sag" data-view="sag">
+        <div class="slice-head">
+          <span class="slice-badge"><span class="axis-dot"></span>矢状位 Sagittal · X</span>
+          <div class="slice-meta">
+            <span id="readout-sag">X 80</span>
+            <span class="slice-mm" id="mm-sag">0.0 mm</span>
+            <div class="zoom-mini">
+              <button type="button" data-zoom="sag:-1" title="缩小">−</button>
+              <button type="button" data-zoom="sag:+1" title="放大">+</button>
+            </div>
+          </div>
+        </div>
+        <div class="slice-viewport" id="vp-sag">
+          <canvas id="cv-sag"></canvas>
+          <span class="orient top">S</span>
+          <span class="orient bottom">I</span>
+          <span class="orient left">A</span>
+          <span class="orient right">P</span>
+          <div class="hover-tip" id="tip-sag"></div>
+        </div>
+        <div class="slice-foot">
+          <button type="button" class="step-btn" data-step="x:-1" aria-label="矢状位左移">‹</button>
+          <input type="range" class="slice-slider" id="sl-x" min="0" max="159" value="80" aria-label="矢状位 X 切片">
+          <button type="button" class="step-btn" data-step="x:+1" aria-label="矢状位右移">›</button>
+        </div>
+      </article>
+
+      <!-- 3. Coronal (Y) -->
+      <article class="slice-card cor" id="card-cor" data-view="cor">
+        <div class="slice-head">
+          <span class="slice-badge"><span class="axis-dot"></span>冠状位 Coronal · Y</span>
+          <div class="slice-meta">
+            <span id="readout-cor">Y 80</span>
+            <span class="slice-mm" id="mm-cor">0.0 mm</span>
+            <div class="zoom-mini">
+              <button type="button" data-zoom="cor:-1" title="缩小">−</button>
+              <button type="button" data-zoom="cor:+1" title="放大">+</button>
+            </div>
+          </div>
+        </div>
+        <div class="slice-viewport" id="vp-cor">
+          <canvas id="cv-cor"></canvas>
+          <span class="orient top">S</span>
+          <span class="orient bottom">I</span>
+          <span class="orient left" id="or-cor-l">L</span>
+          <span class="orient right" id="or-cor-r">R</span>
+          <div class="hover-tip" id="tip-cor"></div>
+        </div>
+        <div class="slice-foot">
+          <button type="button" class="step-btn" data-step="y:-1" aria-label="冠状位后移">‹</button>
+          <input type="range" class="slice-slider" id="sl-y" min="0" max="159" value="80" aria-label="冠状位 Y 切片">
+          <button type="button" class="step-btn" data-step="y:+1" aria-label="冠状位前移">›</button>
+        </div>
+      </article>
+    </section>
+
+    <footer id="inspector" aria-live="polite">
+      <div class="insp-left">
+        <span class="insp-dot" id="insp-dot"></span>
+        <div class="insp-text">
+          <div class="insp-main">
+            <span class="insp-cn" id="insp-cn">移动鼠标悬停或点击切片任意位置查看解剖脑区</span>
+            <span class="insp-en" id="insp-en"></span>
+            <span class="insp-state" id="insp-state" style="display:none"></span>
+          </div>
+          <div class="insp-sub" id="insp-sub">AC-PC 坐标：X 0.0 · Y 0.0 · Z 0.0 mm</div>
+        </div>
+        <button type="button" class="insp-action" id="insp-toggle-btn"></button>
+      </div>
+      <div class="insp-chips" id="insp-chips" title="当前三视图中可见的已勾选脑区（点击跳到其中心）"></div>
+    </footer>
+  </main>
+</div>
+
+<script type="module">
+import {
+  getRegionAliases,
+  LOBE_GROUPS,
+  getLobeGroupKey,
+  getShortCn,
+  getShortEn,
+  formatSliceLabel,
+  BUILTIN_RECIPES,
+  matchRecipeRule,
+  parseRecipeText,
+  saveBrainSyncState,
+  loadBrainSyncState,
+} from '/assets/brain-atlas/brain-common.js';
+
+// =========================================================================
+// Core State
+// =========================================================================
+let VOL_META = null;
+let REGIONS = [];          // 114 lightweight region records
+let TREE = [];
+let t1Vol = null;          // Uint8Array 160^3
+let lblVol = null;         // Uint8Array 160^3 (0 = bg, 1..114 = index into REGIONS)
+
+let NX = 160, NY = 160, NZ = 160;
+let XMIN = -111.3, YMIN = -111.3, ZMIN = -111.3;
+let SX = 222.6, SY = 222.6, SZ = 222.6, STEP = 1.4;
+
+const byId = {};           // region.id -> region
+const byIdx = {};          // 1..114 -> region
+const byBranch = {};
+const chks = {};           // region.id -> checkbox
+const rowById = {};        // region.id -> .leaf div
+const branchChks = {};
+const topChks = {};
+const leafRows = [];
+const allDetails = [];
+
+const selectedSet = new Set();     // Set<region.id>
+const customColors = {};           // region.id -> hex color override
+let colorMode = 'lobe';            // 'lobe' | 'region'
+let labelLang = 'cn';              // 'cn' | 'bi' | 'en' | 'off'
+let mergeLobeLabels = true;        // summarize lobe labels when in 'lobe' mode
+let showCrosshair = true;
+let showContour = true;
+let neuroLR = true;                // true: L on left (Neurological), false: R on left (Radiological)
+let maskAlpha = 0.56;
+let t1Contrast = 1.10;
+
+let sliceIdx = [80, 82, 82];       // [ix, iy, iz]
+let focusedId = null;
+let hoverRegionId = null;
+let activePane = 'ax';
+
+// Per-view zoom/pan state (in volume normalized pixels around center)
+const DEFAULT_ZOOM = 1.18;
+const views = {
+  ax:  { id: 'ax',  axis: 2, vp: null, cv: null, ctx: null, tip: null, zoom: DEFAULT_ZOOM, panX: 0, panY: 0, offT1: null, offMask: null, rect: null },
+  sag: { id: 'sag', axis: 0, vp: null, cv: null, ctx: null, tip: null, zoom: DEFAULT_ZOOM, panX: 0, panY: 0, offT1: null, offMask: null, rect: null },
+  cor: { id: 'cor', axis: 1, vp: null, cv: null, ctx: null, tip: null, zoom: DEFAULT_ZOOM, panX: 0, panY: 0, offT1: null, offMask: null, rect: null },
+};
+
+// Precomputed RGB lookup table indexed by label idx (1..114)
+const rgbLut = new Uint8Array(256 * 3);
+const activeLut = new Uint8Array(256);
+const groupIdLut = new Uint8Array(256);
+const GROUP_KEYS = Object.keys(LOBE_GROUPS);
+const groupKeyToNum = Object.fromEntries(GROUP_KEYS.map((k, i) => [k, i + 1]));
+
+// =========================================================================
+// Utility Helpers
+// =========================================================================
+async function fetchGzipBytes(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+  if (typeof DecompressionStream === 'undefined') {
+    throw new Error('当前浏览器不支持 DecompressionStream，请升级浏览器。');
+  }
+  const stream = res.body.pipeThrough(new DecompressionStream('gzip'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+function hexToRgb(hex) {
+  const h = (hex || '#38BDF8').replace('#', '');
+  const n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function getEffectiveColor(item) {
+  if (customColors[item.id]) return customColors[item.id];
+  if (colorMode === 'lobe') {
+    const gk = getLobeGroupKey(item);
+    return (LOBE_GROUPS[gk] && LOBE_GROUPS[gk].color) || item.color;
+  }
+  return item.color;
+}
+
+function rebuildColorLuts() {
+  activeLut.fill(0);
+  for (const r of REGIONS) {
+    const idx = r.idx;
+    const isSel = selectedSet.has(r.id);
+    activeLut[idx] = isSel ? 1 : 0;
+    const [cr, cg, cb] = hexToRgb(getEffectiveColor(r));
+    rgbLut[idx * 3] = cr;
+    rgbLut[idx * 3 + 1] = cg;
+    rgbLut[idx * 3 + 2] = cb;
+    groupIdLut[idx] = groupKeyToNum[getLobeGroupKey(r)] || 0;
+    const row = rowById[r.id];
+    if (row) {
+      const dot = row.querySelector('.dot');
+      if (dot) dot.style.background = getEffectiveColor(r);
+    }
+  }
+}
+
+function idxToRas(ix, iy, iz) {
+  return [
+    XMIN + (ix / (NX - 1)) * SX,
+    YMIN + (iy / (NY - 1)) * SY,
+    ZMIN + (iz / (NZ - 1)) * SZ,
+  ];
+}
+
+function rasToIdx(ras) {
+  return [
+    Math.max(0, Math.min(NX - 1, Math.round(((ras[0] - XMIN) / SX) * (NX - 1)))),
+    Math.max(0, Math.min(NY - 1, Math.round(((ras[1] - YMIN) / SY) * (NY - 1)))),
+    Math.max(0, Math.min(NZ - 1, Math.round(((ras[2] - ZMIN) / SZ) * (NZ - 1)))),
+  ];
+}
+
+// =========================================================================
+// Coordinate Mapping: Screen <-> Slice (u, v) <-> Volume (ix, iy, iz)
+// =========================================================================
+function getSliceDims(viewId) {
+  if (viewId === 'ax')  return [NX, NY];
+  if (viewId === 'sag') return [NY, NZ];
+  return [NX, NZ];
+}
+
+function uvToVoxel(viewId, u, v) {
+  if (viewId === 'ax') {
+    const ix = neuroLR ? u : (NX - 1 - u);
+    const iy = NY - 1 - v;
+    return [ix, iy, sliceIdx[2]];
+  }
+  if (viewId === 'sag') {
+    const iy = NY - 1 - u;
+    const iz = NZ - 1 - v;
+    return [sliceIdx[0], iy, iz];
+  }
+  // cor
+  const ix = neuroLR ? u : (NX - 1 - u);
+  const iz = NZ - 1 - v;
+  return [ix, sliceIdx[1], iz];
+}
+
+function voxelToUV(viewId, ix, iy, iz) {
+  if (viewId === 'ax') {
+    return [neuroLR ? ix : (NX - 1 - ix), NY - 1 - iy];
+  }
+  if (viewId === 'sag') {
+    return [NY - 1 - iy, NZ - 1 - iz];
+  }
+  return [neuroLR ? ix : (NX - 1 - ix), NZ - 1 - iz];
+}
+
+function computeDrawRect(v) {
+  const cw = v.cv.clientWidth;
+  const ch = v.cv.clientHeight;
+  const [sw, sh] = getSliceDims(v.id);
+  const baseScale = Math.min(cw / sw, ch / sh);
+  const scale = baseScale * v.zoom;
+  const drawW = sw * scale;
+  const drawH = sh * scale;
+  // Slightly center around brain bbox center (80, 85, 77) at default pan
+  const ox = (cw - drawW) / 2 + v.panX;
+  const oy = (ch - drawH) / 2 + v.panY;
+  v.rect = { ox, oy, drawW, drawH, scale, sw, sh, cw, ch };
+  return v.rect;
+}
+
+function clientToUV(v, clientX, clientY) {
+  const b = v.cv.getBoundingClientRect();
+  const x = clientX - b.left;
+  const y = clientY - b.top;
+  const r = v.rect || computeDrawRect(v);
+  const u = Math.floor((x - r.ox) / r.scale);
+  const vv = Math.floor((y - r.oy) / r.scale);
+  if (u < 0 || u >= r.sw || vv < 0 || vv >= r.sh) return null;
+  return { u, v: vv, x, y };
+}
+
+// =========================================================================
+// 2D Slice Rendering Engine (T1 + Semi-Transparent Mask + Contour + Anchors + Labels)
+// =========================================================================
+function ensureOffscreen(v) {
+  const [sw, sh] = getSliceDims(v.id);
+  if (!v.offT1) {
+    v.offT1 = document.createElement('canvas');
+    v.offT1.width = sw; v.offT1.height = sh;
+    v.offT1Ctx = v.offT1.getContext('2d');
+    v.t1Img = v.offT1Ctx.createImageData(sw, sh);
+
+    v.offMask = document.createElement('canvas');
+    v.offMask.width = sw; v.offMask.height = sh;
+    v.offMaskCtx = v.offMask.getContext('2d');
+    v.maskImg = v.offMaskCtx.createImageData(sw, sh);
+
+    v.sliceLabels = new Uint8Array(sw * sh);
+  }
+}
+
+function renderView(v, visibleRegionsOut) {
+  if (!t1Vol || !lblVol) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const cw = v.vp.clientWidth;
+  const ch = v.vp.clientHeight;
+  if (cw < 10 || ch < 10) return;
+
+  if (v.cv.width !== Math.round(cw * dpr) || v.cv.height !== Math.round(ch * dpr)) {
+    v.cv.width = Math.round(cw * dpr);
+    v.cv.height = Math.round(ch * dpr);
+  }
+
+  ensureOffscreen(v);
+  const [sw, sh] = getSliceDims(v.id);
+  const t1Data = v.t1Img.data;
+  const mData = v.maskImg.data;
+  const sLbl = v.sliceLabels;
+
+  const baseAlphaByte = Math.round(maskAlpha * 255);
+  const edgeAlphaByte = Math.min(255, Math.round(Math.min(1, maskAlpha + 0.34) * 255));
+  const hoverIdx = hoverRegionId && byId[hoverRegionId] ? byId[hoverRegionId].idx : 0;
+  const focusIdx = focusedId && byId[focusedId] ? byId[focusedId].idx : 0;
+
+  // Contrast LUT for T1
+  const cFactor = t1Contrast;
+  const useLobeSummary = (colorMode === 'lobe' && mergeLobeLabels && Object.keys(customColors).length === 0);
+
+  // Accumulate stats for on-slice label placement
+  const labelStats = new Map(); // key -> { sumU, sumV, cnt, labelText, color, priority, regionId, matchFn }
+
+  const ixFixed = sliceIdx[0];
+  const iyFixed = sliceIdx[1];
+  const izFixed = sliceIdx[2];
+
+  // Pass 1: Extract 2D slice of T1 and label indices
+  for (let py = 0; py < sh; py++) {
+    const rowOff = py * sw;
+    for (let px = 0; px < sw; px++) {
+      let ix, iy, iz;
+      if (v.id === 'ax') {
+        ix = neuroLR ? px : (NX - 1 - px);
+        iy = NY - 1 - py;
+        iz = izFixed;
+      } else if (v.id === 'sag') {
+        ix = ixFixed;
+        iy = NY - 1 - px;
+        iz = NZ - 1 - py;
+      } else {
+        ix = neuroLR ? px : (NX - 1 - px);
+        iy = iyFixed;
+        iz = NZ - 1 - py;
+      }
+
+      const volOff = (ix * NY + iy) * NZ + iz;
+      let tv = t1Vol[volOff];
+      if (cFactor !== 1) {
+        tv = Math.max(0, Math.min(255, Math.round((tv - 18) * cFactor + 14)));
+      }
+      const o = (rowOff + px) * 4;
+      t1Data[o] = tv;
+      t1Data[o + 1] = tv;
+      t1Data[o + 2] = tv;
+      t1Data[o + 3] = 255;
+
+      const li = lblVol[volOff];
+      sLbl[rowOff + px] = li;
+
+      if (li > 0 && activeLut[li]) {
+        const reg = byIdx[li];
+        if (visibleRegionsOut) visibleRegionsOut.add(reg.id);
+
+        if (labelLang !== 'off') {
+          let lKey, lText, lColor, lGroupNum = 0;
+          if (useLobeSummary) {
+            const gk = getLobeGroupKey(reg);
+            const gInfo = LOBE_GROUPS[gk];
+            // Split left/right hemisphere for cortical/bilateral stats so centroid lands inside one hemisphere rather than midline
+            const side = (v.id !== 'sag' && reg.hemi !== 'M') ? reg.hemi : 'M';
+            lKey = `g:${gk}:${side}`;
+            lText = labelLang === 'en' ? gInfo.en : (labelLang === 'bi' ? `${gInfo.cn} · ${gInfo.en}` : gInfo.cn);
+            lColor = gInfo.color;
+            lGroupNum = groupKeyToNum[gk] || 0;
+          } else {
+            lKey = `r:${li}`;
+            lText = formatSliceLabel(reg, labelLang);
+            lColor = getEffectiveColor(reg);
+          }
+          let st = labelStats.get(lKey);
+          if (!st) {
+            st = {
+              key: lKey, sumU: 0, sumV: 0, cnt: 0,
+              minU: px, maxU: px, minV: py, maxV: py,
+              text: lText, color: lColor,
+              li, groupNum: lGroupNum, useLobe: useLobeSummary,
+              isFocused: (li === focusIdx),
+              isAnchor: !!reg.isAnchor,
+              groupKey: useLobeSummary ? getLobeGroupKey(reg) : null,
+            };
+            labelStats.set(lKey, st);
+          }
+          st.sumU += px; st.sumV += py; st.cnt++;
+          if (px < st.minU) st.minU = px;
+          if (px > st.maxU) st.maxU = px;
+          if (py < st.minV) st.minV = py;
+          if (py > st.maxV) st.maxV = py;
+          if (li === focusIdx) st.isFocused = true;
+        }
+      }
+    }
+  }
+
+  // Pass 2: Fill overlay RGBA + crisp 1px contour border
+  for (let py = 0; py < sh; py++) {
+    const rowOff = py * sw;
+    for (let px = 0; px < sw; px++) {
+      const idxPos = rowOff + px;
+      const li = sLbl[idxPos];
+      const o = idxPos * 4;
+      const isActive = li > 0 && activeLut[li];
+      const isHoverUnchecked = (li > 0 && li === hoverIdx && !isActive);
+
+      if (!isActive && !isHoverUnchecked) {
+        mData[o] = 0; mData[o + 1] = 0; mData[o + 2] = 0; mData[o + 3] = 0;
+        continue;
+      }
+
+      const r = rgbLut[li * 3];
+      const g = rgbLut[li * 3 + 1];
+      const b = rgbLut[li * 3 + 2];
+
+      let isEdge = false;
+      if (showContour || isHoverUnchecked || li === focusIdx) {
+        const cmpVal = useLobeSummary && isActive ? groupIdLut[li] : li;
+        const nL = px > 0 ? sLbl[idxPos - 1] : 0;
+        const nR = px < sw - 1 ? sLbl[idxPos + 1] : 0;
+        const nU = py > 0 ? sLbl[idxPos - sw] : 0;
+        const nD = py < sh - 1 ? sLbl[idxPos + sw] : 0;
+        if (useLobeSummary && isActive) {
+          isEdge = (
+            !(nL && activeLut[nL] && groupIdLut[nL] === cmpVal) ||
+            !(nR && activeLut[nR] && groupIdLut[nR] === cmpVal) ||
+            !(nU && activeLut[nU] && groupIdLut[nU] === cmpVal) ||
+            !(nD && activeLut[nD] && groupIdLut[nD] === cmpVal)
+          );
+        } else {
+          isEdge = (nL !== li || nR !== li || nU !== li || nD !== li);
+        }
+      }
+
+      if (isHoverUnchecked) {
+        mData[o] = 248; mData[o + 1] = 250; mData[o + 2] = 252;
+        mData[o + 3] = isEdge ? 190 : 48;
+      } else if (li === focusIdx && isEdge) {
+        mData[o] = Math.min(255, r + 90);
+        mData[o + 1] = Math.min(255, g + 90);
+        mData[o + 2] = Math.min(255, b + 90);
+        mData[o + 3] = 250;
+      } else if (li === hoverIdx && isEdge) {
+        mData[o] = 255; mData[o + 1] = 255; mData[o + 2] = 255;
+        mData[o + 3] = 235;
+      } else if (isEdge && showContour) {
+        mData[o] = Math.min(255, r + 42);
+        mData[o + 1] = Math.min(255, g + 42);
+        mData[o + 2] = Math.min(255, b + 42);
+        mData[o + 3] = edgeAlphaByte;
+      } else {
+        mData[o] = r; mData[o + 1] = g; mData[o + 2] = b;
+        mData[o + 3] = li === hoverIdx ? Math.min(255, baseAlphaByte + 45) : baseAlphaByte;
+      }
+    }
+  }
+
+  v.offT1Ctx.putImageData(v.t1Img, 0, 0);
+  v.offMaskCtx.putImageData(v.maskImg, 0, 0);
+
+  // Paint onto main HiDPI canvas
+  const ctx = v.ctx;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#03060B';
+  ctx.fillRect(0, 0, cw, ch);
+
+  const rect = computeDrawRect(v);
+
+  // 1. Grayscale 5T T1 MRI (smooth bilinear)
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(v.offT1, rect.ox, rect.oy, rect.drawW, rect.drawH);
+
+  // 2. Semi-transparent colored region overlay
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(v.offMask, rect.ox, rect.oy, rect.drawW, rect.drawH);
+
+  // 3. Micro-nucleus anchor spheres (9951..9955) intersecting this slice
+  const sliceRas = idxToRas(sliceIdx[0], sliceIdx[1], sliceIdx[2]);
+  const anchorCandidates = [];
+  for (const reg of REGIONS) {
+    if (!reg.spheres || !selectedSet.has(reg.id)) continue;
+    const col = getEffectiveColor(reg);
+    for (const sp of reg.spheres) {
+      const distMm = Math.abs(sliceRas[v.axis] - sp.c[v.axis]);
+      const effR = sp.r + 1.4; // include adjacent 1.4mm slice tolerance
+      if (distMm <= effR) {
+        if (visibleRegionsOut) visibleRegionsOut.add(reg.id);
+        const rPlaneMm = Math.max(1.8, Math.sqrt(Math.max(0, effR * effR - distMm * distMm)));
+        const rPx = (rPlaneMm / STEP) * rect.scale;
+        const [six, siy, siz] = rasToIdx(sp.c);
+        const [au, av] = voxelToUV(v.id, six, siy, siz);
+        const ax = rect.ox + (au + 0.5) * rect.scale;
+        const ay = rect.oy + (av + 0.5) * rect.scale;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(ax, ay, rPx, 0, Math.PI * 2);
+        ctx.fillStyle = col;
+        ctx.globalAlpha = Math.min(0.88, maskAlpha + 0.25);
+        ctx.fill();
+        ctx.globalAlpha = 0.96;
+        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.stroke();
+        ctx.restore();
+
+        let aText = formatSliceLabel(reg, labelLang);
+        if (reg.spheres.length === 2 && Math.abs(sp.c[0]) > 2) {
+          const sideTag = sp.c[0] < 0 ? (labelLang === 'en' ? 'L ' : '左 ') : (labelLang === 'en' ? 'R ' : '右 ');
+          aText = aText.startsWith('★ ') ? '★ ' + sideTag + aText.slice(2) : sideTag + aText;
+        }
+        anchorCandidates.push({
+          ax, ay, color: col, text: aText,
+          priority: 100000 + (reg.id === focusedId ? 50000 : 0),
+          cnt: 999,
+        });
+      }
+    }
+  }
+
+  // 4. Synchronized Crosshairs
+  if (showCrosshair) {
+    const [cu, cvPos] = voxelToUV(v.id, sliceIdx[0], sliceIdx[1], sliceIdx[2]);
+    const cx = rect.ox + (cu + 0.5) * rect.scale;
+    const cy = rect.oy + (cvPos + 0.5) * rect.scale;
+    const gap = 8;
+
+    let vCol, hCol;
+    if (v.id === 'ax')       { vCol = '#F59E0B'; hCol = '#10B981'; }
+    else if (v.id === 'sag') { vCol = '#10B981'; hCol = '#38BDF8'; }
+    else                     { vCol = '#F59E0B'; hCol = '#38BDF8'; }
+
+    ctx.save();
+    ctx.lineWidth = 1.15;
+    ctx.setLineDash([4, 3]);
+
+    // Vertical crosshair
+    ctx.strokeStyle = vCol + 'CC';
+    ctx.beginPath();
+    ctx.moveTo(cx, 0); ctx.lineTo(cx, Math.max(0, cy - gap));
+    ctx.moveTo(cx, Math.min(ch, cy + gap)); ctx.lineTo(cx, ch);
+    ctx.stroke();
+
+    // Horizontal crosshair
+    ctx.strokeStyle = hCol + 'CC';
+    ctx.beginPath();
+    ctx.moveTo(0, cy); ctx.lineTo(Math.max(0, cx - gap), cy);
+    ctx.moveTo(Math.min(cw, cx + gap), cy); ctx.lineTo(cw, cy);
+    ctx.stroke();
+
+    // Subtle center ring
+    ctx.setLineDash([]);
+    ctx.strokeStyle = 'rgba(255,255,255,0.72)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 3.2, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 5. Crisp Bilingual On-Slice Anatomical Labels with Collision Avoidance
+  if (labelLang !== 'off') {
+    const candidates = [...anchorCandidates];
+
+    // If lobe summary mode, deduplicate L/R lobes per slice (keep larger side so 1 crisp label per lobe!)
+    let statsList = Array.from(labelStats.values());
+    if (useLobeSummary) {
+      const bestByGroup = new Map();
+      for (const st of statsList) {
+        const prev = bestByGroup.get(st.groupKey);
+        if (!prev || st.cnt > prev.cnt || st.isFocused) {
+          bestByGroup.set(st.groupKey, st);
+        }
+      }
+      statsList = Array.from(bestByGroup.values());
+    }
+
+    for (const st of statsList) {
+      if (st.cnt < (st.isFocused ? 3 : 10)) continue;
+      let au = Math.round(st.sumU / st.cnt);
+      let av = Math.round(st.sumV / st.cnt);
+
+      // Ensure anchor pixel lands strictly INSIDE the colored region (handles concave gyri/C-shapes!)
+      const matches = (px, py) => {
+        const li = sLbl[py * sw + px];
+        if (!li || !activeLut[li]) return false;
+        return st.useLobe ? (groupIdLut[li] === st.groupNum) : (li === st.li);
+      };
+
+      if (!matches(au, av)) {
+        let bestD = Infinity, bu = au, bv = av;
+        const step = (st.maxU - st.minU > 28 || st.maxV - st.minV > 28) ? 2 : 1;
+        for (let py = st.minV; py <= st.maxV; py += step) {
+          for (let px = st.minU; px <= st.maxU; px += step) {
+            if (!matches(px, py)) continue;
+            const d = (px - au) * (px - au) + (py - av) * (py - av);
+            if (d < bestD) { bestD = d; bu = px; bv = py; }
+          }
+        }
+        au = bu; av = bv;
+      }
+
+      const ax = rect.ox + (au + 0.5) * rect.scale;
+      const ay = rect.oy + (av + 0.5) * rect.scale;
+      if (ax < 6 || ax > cw - 6 || ay < 6 || ay > ch - 6) continue;
+
+      candidates.push({
+        ax, ay, color: st.color, text: st.text, cnt: st.cnt,
+        priority: (st.isFocused ? 200000 : 0) + (st.isAnchor ? 80000 : 0) + st.cnt,
+      });
+    }
+
+    candidates.sort((a, b) => b.priority - a.priority);
+
+    const fontSize = cw < 320 ? 10 : 11;
+    ctx.save();
+    ctx.font = `600 ${fontSize}px -apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif`;
+    ctx.textBaseline = 'middle';
+
+    const placed = [];
+    const maxLabels = cw < 320 ? 10 : 15;
+    const padX = 6, dotSpace = 10, pillH = fontSize + 7;
+    const marginEdge = 22;
+
+    const offsets = [
+      [0, 0], [0, -19], [0, 19],
+      [26, -15], [-26, -15], [26, 15], [-26, 15],
+      [0, -36], [0, 36], [42, 0], [-42, 0],
+    ];
+
+    function overlaps(b) {
+      for (const p of placed) {
+        if (b.x < p.x + p.w + 4 && b.x + b.w + 4 > p.x && b.y < p.y + p.h + 3 && b.y + b.h + 3 > p.y) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    const placedItems = [];
+    const maxTextW = Math.max(80, cw - marginEdge * 2 - padX * 2 - dotSpace);
+    for (const c of candidates) {
+      if (placed.length >= maxLabels) break;
+      let text = c.text;
+      let tw = ctx.measureText(text).width;
+      if (tw > maxTextW) {
+        while (text.length > 4 && ctx.measureText(text + '…').width > maxTextW) {
+          text = text.slice(0, -1);
+        }
+        text = text.trimEnd() + '…';
+        tw = ctx.measureText(text).width;
+      }
+      const pw = Math.ceil(tw + padX * 2 + dotSpace);
+      const ph = pillH;
+
+      let chosen = null;
+      for (const [dx, dy] of offsets) {
+        let bx = Math.round(c.ax + dx - pw / 2);
+        let by = Math.round(c.ay + dy - ph / 2);
+        bx = Math.max(marginEdge, Math.min(cw - marginEdge - pw, bx));
+        by = Math.max(marginEdge, Math.min(ch - marginEdge - ph, by));
+        const box = { x: bx, y: by, w: pw, h: ph };
+        if (!overlaps(box)) {
+          chosen = box;
+          break;
+        }
+      }
+      if (!chosen) continue;
+      placed.push(chosen);
+      placedItems.push({ c, text, box: chosen });
+    }
+
+    // Pass A: draw all leader lines & anatomical anchor dots underneath pills
+    for (const { c, box } of placedItems) {
+      const cxPill = box.x + box.w / 2;
+      const cyPill = box.y + box.h / 2;
+      const dist = Math.hypot(cxPill - c.ax, cyPill - c.ay);
+      if (dist > 10) {
+        ctx.strokeStyle = c.color + 'DD';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(c.ax, c.ay);
+        ctx.lineTo(cxPill, cyPill);
+        ctx.stroke();
+
+        ctx.fillStyle = c.color;
+        ctx.beginPath();
+        ctx.arc(c.ax, c.ay, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#060A10';
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+      }
+    }
+
+    // Pass B: draw all label pills & text cleanly on top
+    const rRad = 5;
+    for (const { c, text, box } of placedItems) {
+      ctx.fillStyle = 'rgba(8, 13, 22, 0.88)';
+      ctx.strokeStyle = c.color + 'CC';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(box.x, box.y, box.w, box.h, rRad);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = c.color;
+      ctx.beginPath();
+      ctx.arc(box.x + padX + 3, box.y + box.h / 2, 3, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#F8FAFC';
+      ctx.fillText(text, box.x + padX + dotSpace, box.y + box.h / 2 + 0.5);
+    }
+    ctx.restore();
+  }
+}
+
+let renderQueued = false;
+function scheduleRender() {
+  if (renderQueued) return;
+  renderQueued = true;
+  requestAnimationFrame(() => {
+    renderQueued = false;
+    renderAllViews();
+  });
+}
+
+function renderAllViews() {
+  if (!t1Vol || !lblVol) return;
+  const visibleNow = new Set();
+  renderView(views.ax, visibleNow);
+  renderView(views.sag, visibleNow);
+  renderView(views.cor, visibleNow);
+  updateReadouts();
+  updateInspectorChips(visibleNow);
+  if (hoverRegionId === null) updateInspectorFromCrosshair();
+}
+
+function updateReadouts() {
+  const ras = idxToRas(sliceIdx[0], sliceIdx[1], sliceIdx[2]);
+  document.getElementById('readout-ax').textContent = `Z ${sliceIdx[2]}/${NZ - 1}`;
+  document.getElementById('mm-ax').textContent = `${ras[2] >= 0 ? '+' : ''}${ras[2].toFixed(1)} mm`;
+  document.getElementById('readout-sag').textContent = `X ${sliceIdx[0]}/${NX - 1}`;
+  document.getElementById('mm-sag').textContent = `${ras[0] >= 0 ? '+' : ''}${ras[0].toFixed(1)} mm`;
+  document.getElementById('readout-cor').textContent = `Y ${sliceIdx[1]}/${NY - 1}`;
+  document.getElementById('mm-cor').textContent = `${ras[1] >= 0 ? '+' : ''}${ras[1].toFixed(1)} mm`;
+
+  document.getElementById('sl-x').value = String(sliceIdx[0]);
+  document.getElementById('sl-y').value = String(sliceIdx[1]);
+  document.getElementById('sl-z').value = String(sliceIdx[2]);
+
+  document.getElementById('or-ax-l').textContent = neuroLR ? 'L' : 'R';
+  document.getElementById('or-ax-r').textContent = neuroLR ? 'R' : 'L';
+  document.getElementById('or-cor-l').textContent = neuroLR ? 'L' : 'R';
+  document.getElementById('or-cor-r').textContent = neuroLR ? 'R' : 'L';
+}
+
+// =========================================================================
+// Anatomical Inspector & Active Slice Chips
+// =========================================================================
+function findRegionAtVoxel(ix, iy, iz) {
+  if (!lblVol) return null;
+  // Check checked anchor spheres first if very close
+  const ras = idxToRas(ix, iy, iz);
+  for (const r of REGIONS) {
+    if (!r.spheres || !selectedSet.has(r.id)) continue;
+    for (const sp of r.spheres) {
+      const d = Math.hypot(ras[0] - sp.c[0], ras[1] - sp.c[1], ras[2] - sp.c[2]);
+      if (d <= sp.r + 1.5) return r;
+    }
+  }
+  const li = lblVol[(ix * NY + iy) * NZ + iz];
+  return li > 0 ? byIdx[li] : null;
+}
+
+function showInspectorRegion(reg, ix, iy, iz, sourceLabel) {
+  const ras = idxToRas(ix, iy, iz);
+  const dot = document.getElementById('insp-dot');
+  const cn = document.getElementById('insp-cn');
+  const en = document.getElementById('insp-en');
+  const st = document.getElementById('insp-state');
+  const sub = document.getElementById('insp-sub');
+  const btn = document.getElementById('insp-toggle-btn');
+
+  const coordStr = `AC-PC (${sourceLabel}): X ${ras[0].toFixed(1)} · Y ${ras[1].toFixed(1)} · Z ${ras[2].toFixed(1)} mm`;
+
+  if (!reg) {
+    dot.style.background = '#334155';
+    cn.textContent = '背景 / 未标注组织';
+    en.textContent = '';
+    st.style.display = 'none';
+    sub.textContent = coordStr;
+    btn.style.display = 'none';
+    return;
+  }
+
+  const isSel = selectedSet.has(reg.id);
+  const col = getEffectiveColor(reg);
+  dot.style.background = col;
+  cn.textContent = reg.cn;
+  en.textContent = reg.en;
+  st.textContent = isSel ? '已勾选标记' : '未勾选';
+  st.style.display = 'inline-block';
+  st.style.borderColor = isSel ? '#38BDF8' : '#334155';
+  st.style.color = isSel ? '#BAE6FD' : '#94A3B8';
+  const volTxt = reg.isAnchor ? '微核团锚点' : `${reg.vol.toFixed(2)} mL`;
+  sub.textContent = `${volTxt} · ${coordStr}`;
+
+  btn.style.display = 'inline-block';
+  btn.textContent = isSel ? '取消标记' : '+ 标记此脑区';
+  btn.onclick = () => {
+    toggleRegionSelection(reg.id, !selectedSet.has(reg.id));
+    showInspectorRegion(reg, ix, iy, iz, sourceLabel);
+  };
+}
+
+function updateInspectorFromCrosshair() {
+  const [ix, iy, iz] = sliceIdx;
+  const reg = findRegionAtVoxel(ix, iy, iz);
+  showInspectorRegion(reg, ix, iy, iz, '准星');
+}
+
+function updateInspectorChips(visibleIds) {
+  const box = document.getElementById('insp-chips');
+  if (!visibleIds || visibleIds.size === 0) {
+    box.innerHTML = '<span style="font-size:11px;color:#64748B">当前切面暂无已勾选脑区</span>';
+    return;
+  }
+  const arr = Array.from(visibleIds)
+    .map(id => byId[id])
+    .filter(Boolean)
+    .sort((a, b) => (a.id === focusedId ? -1 : b.id === focusedId ? 1 : (b.isAnchor ? 1 : 0) - (a.isAnchor ? 1 : 0) || b.vol - a.vol))
+    .slice(0, 18);
+
+  box.innerHTML = '';
+  for (const r of arr) {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'chip';
+    chip.title = `${r.cn} (${r.en}) · 点击跳转至中心层`;
+    chip.innerHTML = `<span class="cdot" style="background:${getEffectiveColor(r)}"></span><span>${getShortCn(r)}</span>`;
+    chip.onclick = () => focusRegion(r);
+    box.appendChild(chip);
+  }
+}
+
+// =========================================================================
+// Selection, Tree, Presets & Sync
+// =========================================================================
+function syncTreeCheckboxes() {
+  for (const r of REGIONS) {
+    if (chks[r.id]) chks[r.id].checked = selectedSet.has(r.id);
+  }
+  Object.values(branchChks).forEach(({ chk, ids }) => {
+    const onN = ids.filter(id => selectedSet.has(id)).length;
+    chk.checked = onN === ids.length && ids.length > 0;
+    chk.indeterminate = onN > 0 && onN < ids.length;
+  });
+  Object.values(topChks).forEach(({ chk, ids }) => {
+    const onN = ids.filter(id => selectedSet.has(id)).length;
+    chk.checked = onN === ids.length && ids.length > 0;
+    chk.indeterminate = onN > 0 && onN < ids.length;
+  });
+  const lhOn = REGIONS.some(r => r.isCtx && r.hemi === 'L' && selectedSet.has(r.id));
+  const rhOn = REGIONS.some(r => r.isCtx && r.hemi === 'R' && selectedSet.has(r.id));
+  const bl = document.getElementById('btn-lh');
+  const br = document.getElementById('btn-rh');
+  bl.textContent = lhOn ? '左皮层 ✓' : '左皮层 ✕';
+  bl.classList.toggle('on', lhOn);
+  br.textContent = rhOn ? '右皮层 ✓' : '右皮层 ✕';
+  br.classList.toggle('on', rhOn);
+  document.getElementById('sel-count').textContent = String(selectedSet.size);
+}
+
+function persistSyncState() {
+  saveBrainSyncState({
+    selectedIds: Array.from(selectedSet),
+    customColors: { ...customColors },
+    sliceIdx: [...sliceIdx],
+    focusedId,
+    colorMode,
+  });
+}
+
+function toggleRegionSelection(id, on) {
+  if (on) selectedSet.add(id);
+  else selectedSet.delete(id);
+  rebuildColorLuts();
+  syncTreeCheckboxes();
+  persistSyncState();
+  scheduleRender();
+}
+
+function focusRegion(item) {
+  if (!selectedSet.has(item.id)) {
+    selectedSet.add(item.id);
+    rebuildColorLuts();
+    syncTreeCheckboxes();
+  }
+  if (focusedId && rowById[focusedId]) rowById[focusedId].classList.remove('focused');
+  focusedId = item.id;
+  if (rowById[item.id]) {
+    rowById[item.id].classList.add('focused');
+    rowById[item.id].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+  // For bilateral anchors, jump to first sphere (or center for single) so the slice intersects it directly!
+  const targetRas = (item.spheres && item.spheres.length) ? item.spheres[0].c : item.center;
+  sliceIdx = rasToIdx(targetRas);
+  persistSyncState();
+  renderAllViews();
+  showInspectorRegion(item, sliceIdx[0], sliceIdx[1], sliceIdx[2], '定位');
+}
+
+function setColorMode(mode) {
+  colorMode = mode;
+  document.getElementById('cm-lobe').classList.toggle('active', mode === 'lobe');
+  document.getElementById('cm-region').classList.toggle('active', mode === 'region');
+  rebuildColorLuts();
+  persistSyncState();
+  scheduleRender();
+}
+
+window.toggleHemi = (h) => {
+  const items = REGIONS.filter(r => r.isCtx && r.hemi === h);
+  const anyOn = items.some(r => selectedSet.has(r.id));
+  items.forEach(r => { if (anyOn) selectedSet.delete(r.id); else selectedSet.add(r.id); });
+  rebuildColorLuts();
+  syncTreeCheckboxes();
+  persistSyncState();
+  scheduleRender();
+};
+
+window.preset = (mode) => {
+  Object.keys(customColors).forEach(k => delete customColors[k]);
+  selectedSet.clear();
+  if (mode === 'classic_2d') {
+    // Classic 2D textbook MRI atlas: cortical lobes + cingulate + insula + caudate + putamen + pallidum + thalamus + hippocampus + amygdala
+    REGIONS.forEach(r => {
+      const keep = (
+        r.isCtx ||
+        r.branch === 'telencephalon.basal' ||
+        r.branch === 'telencephalon.limbic_sub' ||
+        r.branch === 'diencephalon.thalamus'
+      ) && !r.isAnchor && !r.en.includes('Fornix');
+      if (keep) selectedSet.add(r.id);
+    });
+    colorMode = 'lobe';
+    document.getElementById('cm-lobe').classList.add('active');
+    document.getElementById('cm-region').classList.remove('active');
+    sliceIdx = rasToIdx([0, 4, 2]);
+  } else if (mode === 'deep') {
+    REGIONS.forEach(r => {
+      const on = (!r.isCtx && !r.branch.startsWith('ventricles') && !r.en.includes('White-Matter') && !r.en.includes('Cerebellum'));
+      if (on) selectedSet.add(r.id);
+    });
+    colorMode = 'region';
+    document.getElementById('cm-lobe').classList.remove('active');
+    document.getElementById('cm-region').classList.add('active');
+    sliceIdx = rasToIdx([-10, 6, -4]);
+  } else if (mode === 'all') {
+    REGIONS.forEach(r => { if (r.defOn) selectedSet.add(r.id); });
+  }
+  rebuildColorLuts();
+  syncTreeCheckboxes();
+  persistSyncState();
+  renderAllViews();
+};
+
+// =========================================================================
+// Scene Recipe Engine (compatible with 3D brain-atlas.html & Obsidian JSON)
+// =========================================================================
+function setRecipeMsg(msg, isErr) {
+  const el = document.getElementById('recipe-msg');
+  if (!el) return;
+  el.textContent = msg;
+  el.style.color = isErr ? '#FDA4AF' : '#86EFAC';
+}
+
+window.resetCustomColors = () => {
+  Object.keys(customColors).forEach(k => delete customColors[k]);
+  rebuildColorLuts();
+  persistSyncState();
+  scheduleRender();
+  setRecipeMsg('已恢复全部脑区默认配色。', false);
+};
+
+window.applyRecipeObj = (rec) => {
+  if (!rec || typeof rec !== 'object') throw new Error('配方必须是 JSON 对象');
+  Object.keys(customColors).forEach(k => delete customColors[k]);
+
+  if (rec.preset) {
+    window.preset(rec.preset);
+    if (rec.slices && Array.isArray(rec.slices.ras) && rec.slices.ras.length === 3) {
+      sliceIdx = rasToIdx(rec.slices.ras);
+    }
+    if (rec.colorMode) setColorMode(rec.colorMode);
+    renderAllViews();
+    setRecipeMsg(`已应用「${rec.name || rec.preset}」· 点亮 ${selectedSet.size} 个脑区`, false);
+    return;
+  }
+
+  let matchedCount = 0;
+  const unmatched = [];
+  if (Array.isArray(rec.regions)) {
+    selectedSet.clear();
+    rec.regions.forEach(entry => {
+      const rule = (typeof entry === 'string' || typeof entry === 'number') ? { match: entry } : entry;
+      const hits = matchRecipeRule(REGIONS, rule.match ?? rule.id ?? rule.en ?? rule.cn);
+      if (!hits.length) {
+        unmatched.push(String(rule.match ?? rule.id ?? '?'));
+        return;
+      }
+      hits.forEach(r => {
+        selectedSet.add(r.id);
+        if (rule.color) customColors[r.id] = rule.color;
+        matchedCount++;
+      });
+    });
+  }
+
+  if (rec.colorMode === 'lobe' || rec.colorMode === 'region') {
+    colorMode = rec.colorMode;
+  } else if (Object.keys(customColors).length > 0) {
+    colorMode = 'region';
+  }
+  document.getElementById('cm-lobe').classList.toggle('active', colorMode === 'lobe');
+  document.getElementById('cm-region').classList.toggle('active', colorMode === 'region');
+
+  if (rec.slices && Array.isArray(rec.slices.ras) && rec.slices.ras.length === 3) {
+    sliceIdx = rasToIdx(rec.slices.ras);
+  } else if (selectedSet.size > 0) {
+    // Jump to centroid of first matched region
+    const first = byId[Array.from(selectedSet)[0]];
+    if (first) sliceIdx = rasToIdx(first.center);
+  }
+
+  rebuildColorLuts();
+  syncTreeCheckboxes();
+  persistSyncState();
+  renderAllViews();
+
+  const label = rec.name ? `「${rec.name}」` : '自定义配方';
+  const warn = unmatched.length ? `（未匹配: ${unmatched.slice(0, 3).join(', ')}）` : '';
+  setRecipeMsg(`已应用 ${label} · 点亮 ${matchedCount} 个脑区${warn}`, unmatched.length > 0 && matchedCount === 0);
+};
+
+window.applyRecipeFromBox = () => {
+  try {
+    const rec = parseRecipeText(document.getElementById('recipe-txt').value);
+    window.applyRecipeObj(rec);
+  } catch (err) {
+    setRecipeMsg('配方解析失败：' + err.message, true);
+  }
+};
+
+window.applyBuiltinRecipe = (key) => {
+  const rec = BUILTIN_RECIPES[key];
+  if (!rec) return;
+  document.getElementById('recipe-txt').value = JSON.stringify(rec, null, 2);
+  window.applyRecipeObj(rec);
+};
+
+window.exportCurrentRecipe = async () => {
+  const vis = REGIONS.filter(r => selectedSet.has(r.id)).map(r => ({
+    match: r.cn,
+    id: r.id,
+    color: getEffectiveColor(r).toUpperCase(),
+  }));
+  const ras = idxToRas(sliceIdx[0], sliceIdx[1], sliceIdx[2]).map(n => Math.round(n * 10) / 10);
+  const rec = {
+    name: '我的 5T 二维脑区配方',
+    colorMode,
+    slices: { ras },
+    regions: vis,
+  };
+  const txt = JSON.stringify(rec, null, 2);
+  document.getElementById('recipe-txt').value = txt;
+  try {
+    await navigator.clipboard.writeText(txt);
+    setRecipeMsg(`已导出当前 ${vis.length} 个脑区配方并复制到剪贴板！`, false);
+  } catch (_) {
+    setRecipeMsg(`已导出当前 ${vis.length} 个脑区配方到文本框。`, false);
+  }
+};
+
+// Drag & Drop JSON recipe files
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', e => {
+  const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (!f) return;
+  e.preventDefault();
+  const reader = new FileReader();
+  reader.onload = () => {
+    document.getElementById('recipe-box').open = true;
+    document.getElementById('recipe-txt').value = String(reader.result || '');
+    window.applyRecipeFromBox();
+  };
+  reader.readAsText(f, 'utf-8');
+});
+
+// =========================================================================
+// Viewport Pointer / Wheel / Zoom / Pan Interactions
+// =========================================================================
+function setActivePane(viewId) {
+  activePane = viewId;
+  Object.values(views).forEach(v => {
+    document.getElementById('card-' + v.id).classList.toggle('active-pane', v.id === viewId);
+  });
+}
+
+function stepAxis(axisName, delta) {
+  const idxMap = { x: 0, y: 1, z: 2 };
+  const maxMap = [NX - 1, NY - 1, NZ - 1];
+  const ai = idxMap[axisName];
+  sliceIdx[ai] = Math.max(0, Math.min(maxMap[ai], sliceIdx[ai] + delta));
+  persistSyncState();
+  scheduleRender();
+}
+
+function zoomView(v, factor) {
+  v.zoom = Math.max(0.75, Math.min(4.8, v.zoom * factor));
+  scheduleRender();
+}
+
+function resetAllViewports() {
+  Object.values(views).forEach(v => {
+    v.zoom = DEFAULT_ZOOM;
+    v.panX = 0;
+    v.panY = 0;
+  });
+  scheduleRender();
+}
+
+function bindViewportEvents(v) {
+  let mode = null; // 'crosshair' | 'pan'
+  let panStart = null;
+
+  const snapFromClient = (clientX, clientY) => {
+    const hit = clientToUV(v, clientX, clientY);
+    if (!hit) return;
+    const [ix, iy, iz] = uvToVoxel(v.id, hit.u, hit.v);
+    sliceIdx = [ix, iy, iz];
+    persistSyncState();
+    scheduleRender();
+    const reg = findRegionAtVoxel(ix, iy, iz);
+    showInspectorRegion(reg, ix, iy, iz, '准星');
+  };
+
+  v.vp.addEventListener('contextmenu', e => e.preventDefault());
+
+  v.vp.addEventListener('pointerdown', e => {
+    setActivePane(v.id);
+    v.vp.setPointerCapture(e.pointerId);
+    if (e.button === 2 || e.button === 1 || e.altKey) {
+      mode = 'pan';
+      panStart = { x: e.clientX, y: e.clientY, px: v.panX, py: v.panY };
+      v.vp.style.cursor = 'grabbing';
+    } else if (e.button === 0) {
+      mode = 'crosshair';
+      snapFromClient(e.clientX, e.clientY);
+    }
+  });
+
+  v.vp.addEventListener('pointermove', e => {
+    if (mode === 'pan' && panStart) {
+      v.panX = panStart.px + (e.clientX - panStart.x);
+      v.panY = panStart.py + (e.clientY - panStart.y);
+      scheduleRender();
+      return;
+    }
+    if (mode === 'crosshair') {
+      snapFromClient(e.clientX, e.clientY);
+    }
+
+    // Hover anatomical picking
+    const hit = clientToUV(v, e.clientX, e.clientY);
+    if (!hit) {
+      v.tip.style.display = 'none';
+      if (hoverRegionId !== null) { hoverRegionId = null; scheduleRender(); }
+      return;
+    }
+    const [ix, iy, iz] = uvToVoxel(v.id, hit.u, hit.v);
+    const reg = findRegionAtVoxel(ix, iy, iz);
+    const newHoverId = reg ? reg.id : null;
+    if (newHoverId !== hoverRegionId) {
+      hoverRegionId = newHoverId;
+      scheduleRender();
+    }
+    showInspectorRegion(reg, ix, iy, iz, '悬停');
+
+    if (reg) {
+      v.tip.innerHTML = `<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${getEffectiveColor(reg)};margin-right:5px;vertical-align:middle"></span>${getShortCn(reg)}<span class="ht-en">${getShortEn(reg)}</span>`;
+      v.tip.style.display = 'block';
+      const tw = v.tip.offsetWidth || 120;
+      const th = v.tip.offsetHeight || 24;
+      const left = Math.min(v.vp.clientWidth - tw - 8, Math.max(8, hit.x + 12));
+      const top = Math.max(8, hit.y - th - 10);
+      v.tip.style.left = left + 'px';
+      v.tip.style.top = top + 'px';
+    } else {
+      v.tip.style.display = 'none';
+    }
+  });
+
+  v.vp.addEventListener('pointerup', e => {
+    mode = null;
+    panStart = null;
+    v.vp.style.cursor = 'crosshair';
+    try { v.vp.releasePointerCapture(e.pointerId); } catch (_) {}
+  });
+
+  v.vp.addEventListener('pointerleave', () => {
+    v.tip.style.display = 'none';
+    if (hoverRegionId !== null) {
+      hoverRegionId = null;
+      scheduleRender();
+    }
+    updateInspectorFromCrosshair();
+  });
+
+  v.vp.addEventListener('wheel', e => {
+    e.preventDefault();
+    setActivePane(v.id);
+    if (e.ctrlKey || e.shiftKey) {
+      zoomView(v, e.deltaY < 0 ? 1.15 : 1 / 1.15);
+    } else {
+      const axisName = v.id === 'ax' ? 'z' : (v.id === 'sag' ? 'x' : 'y');
+      stepAxis(axisName, e.deltaY < 0 ? 1 : -1);
+    }
+  }, { passive: false });
+}
+
+// =========================================================================
+// Build Hierarchical Anatomical Tree UI
+// =========================================================================
+function buildTree() {
+  const treeEl = document.getElementById('tree');
+  treeEl.innerHTML = '';
+
+  TREE.forEach(top => {
+    const d1 = document.createElement('details');
+    d1.className = 'lvl1';
+    if (top.open) d1.open = true;
+    allDetails.push(d1);
+
+    const topIds = [];
+    top.children.forEach(ch => (byBranch[ch.id] || []).forEach(it => topIds.push(it.id)));
+
+    const s1 = document.createElement('summary');
+    s1.innerHTML = `<span class="arrow">▸</span><input type="checkbox" onclick="event.stopPropagation()"><span>${top.label}</span><span class="cnt">${topIds.length}</span>`;
+    const c1 = s1.querySelector('input');
+    c1.onchange = () => {
+      topIds.forEach(id => { if (c1.checked) selectedSet.add(id); else selectedSet.delete(id); });
+      rebuildColorLuts();
+      syncTreeCheckboxes();
+      persistSyncState();
+      scheduleRender();
+    };
+    topChks[top.id] = { chk: c1, ids: topIds };
+    d1.appendChild(s1);
+
+    top.children.forEach(ch => {
+      const items = byBranch[ch.id] || [];
+      if (!items.length) return;
+
+      const d2 = document.createElement('details');
+      d2.className = 'lvl2';
+      if (ch.open) d2.open = true;
+      allDetails.push(d2);
+
+      const ids = items.map(it => it.id);
+      const s2 = document.createElement('summary');
+      s2.innerHTML = `<span class="arrow">▸</span><input type="checkbox" onclick="event.stopPropagation()"><span>${ch.label}</span><span class="cnt">${items.length}</span>`;
+      const c2 = s2.querySelector('input');
+      c2.onchange = () => {
+        ids.forEach(id => { if (c2.checked) selectedSet.add(id); else selectedSet.delete(id); });
+        rebuildColorLuts();
+        syncTreeCheckboxes();
+        persistSyncState();
+        scheduleRender();
+      };
+      branchChks[ch.id] = { chk: c2, ids };
+      d2.appendChild(s2);
+
+      const box = document.createElement('div');
+      box.className = 'leaves';
+      items.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'leaf';
+        item.aliases = getRegionAliases(item);
+        row.dataset.q = (item.cn + ' ' + item.en + ' ' + item.aliases + ' ' + (item.note || '') + ' ' + ch.label + ' ' + top.label).toLowerCase();
+        const vtxt = item.isAnchor ? '锚点' : `${item.vol.toFixed(2)} mL`;
+        row.innerHTML = `<div class="leaf-l"><input type="checkbox"><span class="dot" style="background:${getEffectiveColor(item)}"></span><span class="leaf-name" title="${item.cn} (${item.en}) · 点击定位">${item.cn}</span></div><span class="vol">${vtxt}</span>`;
+        const chk = row.querySelector('input');
+        chk.onchange = () => toggleRegionSelection(item.id, chk.checked);
+        row.querySelector('.leaf-name').onclick = () => focusRegion(item);
+        chks[item.id] = chk;
+        rowById[item.id] = row;
+        box.appendChild(row);
+        leafRows.push({ row, d1, d2 });
+      });
+      d2.appendChild(box);
+      d1.appendChild(d2);
+    });
+    treeEl.appendChild(d1);
+  });
+}
+
+// =========================================================================
+// Wire UI Controls & Init
+// =========================================================================
+function bindControls() {
+  document.getElementById('panel-toggle').onclick = () => {
+    document.getElementById('panel').classList.toggle('collapsed');
+    setTimeout(scheduleRender, 40);
+  };
+
+  document.getElementById('link-3d').onclick = () => persistSyncState();
+
+  // Color mode buttons
+  document.querySelectorAll('[data-cm]').forEach(btn => {
+    btn.onclick = () => setColorMode(btn.dataset.cm);
+  });
+
+  // Label language buttons
+  document.querySelectorAll('[data-lang]').forEach(btn => {
+    btn.onclick = () => {
+      labelLang = btn.dataset.lang;
+      document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('active', b === btn));
+      scheduleRender();
+    };
+  });
+
+  // Crosshair toggle
+  document.getElementById('btn-cross').onclick = (e) => {
+    showCrosshair = !showCrosshair;
+    e.currentTarget.classList.toggle('active', showCrosshair);
+    scheduleRender();
+  };
+
+  // Neurological / Radiological L-R toggle
+  document.getElementById('btn-lr').onclick = (e) => {
+    neuroLR = !neuroLR;
+    e.currentTarget.textContent = neuroLR ? 'L | R' : 'R | L 放射';
+    e.currentTarget.classList.toggle('active', !neuroLR);
+    scheduleRender();
+  };
+
+  // Reset zoom/pan
+  document.getElementById('btn-reset-view').onclick = resetAllViewports;
+
+  // Sliders & checkboxes
+  document.getElementById('mask-op').oninput = e => {
+    maskAlpha = parseFloat(e.target.value);
+    document.getElementById('mask-op-val').textContent = Math.round(maskAlpha * 100) + '%';
+    scheduleRender();
+  };
+  document.getElementById('chk-contour').onchange = e => {
+    showContour = e.target.checked;
+    scheduleRender();
+  };
+  document.getElementById('chk-lobe-merge').onchange = e => {
+    mergeLobeLabels = e.target.checked;
+    scheduleRender();
+  };
+  document.getElementById('t1-contrast').oninput = e => {
+    t1Contrast = parseFloat(e.target.value);
+    document.getElementById('t1-contrast-val').textContent = t1Contrast.toFixed(2);
+    scheduleRender();
+  };
+
+  // Slice sliders
+  document.getElementById('sl-x').oninput = e => { sliceIdx[0] = parseInt(e.target.value, 10); persistSyncState(); scheduleRender(); };
+  document.getElementById('sl-y').oninput = e => { sliceIdx[1] = parseInt(e.target.value, 10); persistSyncState(); scheduleRender(); };
+  document.getElementById('sl-z').oninput = e => { sliceIdx[2] = parseInt(e.target.value, 10); persistSyncState(); scheduleRender(); };
+
+  // Step buttons
+  document.querySelectorAll('[data-step]').forEach(btn => {
+    btn.onclick = () => {
+      const [ax, dir] = btn.dataset.step.split(':');
+      stepAxis(ax, parseInt(dir, 10));
+    };
+  });
+
+  // Mini zoom buttons
+  document.querySelectorAll('[data-zoom]').forEach(btn => {
+    btn.onclick = () => {
+      const [vid, dir] = btn.dataset.zoom.split(':');
+      zoomView(views[vid], parseInt(dir, 10) > 0 ? 1.25 : 1 / 1.25);
+    };
+  });
+
+  // Search box
+  const searchEl = document.getElementById('search');
+  const clearEl = document.getElementById('search-clear');
+  const applySearch = () => {
+    const raw = searchEl.value.trim().toLowerCase();
+    clearEl.style.display = raw ? 'block' : 'none';
+    const toks = raw ? raw.split(/[\s,，、/+]+/).filter(Boolean) : [];
+    const d1Hits = new Set(), d2Hits = new Set();
+    leafRows.forEach(({ row, d1, d2 }) => {
+      const hit = !toks.length || toks.every(t => row.dataset.q.includes(t));
+      row.style.display = hit ? 'flex' : 'none';
+      if (hit) { d1Hits.add(d1); d2Hits.add(d2); }
+    });
+    allDetails.forEach(d => {
+      if (!toks.length) {
+        d.style.display = '';
+      } else {
+        const show = d1Hits.has(d) || d2Hits.has(d);
+        d.style.display = show ? '' : 'none';
+        if (show) d.open = true;
+      }
+    });
+  };
+  searchEl.oninput = applySearch;
+  clearEl.onclick = () => { searchEl.value = ''; applySearch(); searchEl.focus(); };
+
+  // Keyboard shortcuts
+  window.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    if (e.key === 'r' || e.key === 'R') resetAllViewports();
+    else if (e.key === 'c' || e.key === 'C') document.getElementById('btn-cross').click();
+    else if (e.key === 'ArrowUp' || e.key === 'ArrowRight') {
+      const ax = activePane === 'ax' ? 'z' : (activePane === 'sag' ? 'x' : 'y');
+      stepAxis(ax, 1);
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') {
+      const ax = activePane === 'ax' ? 'z' : (activePane === 'sag' ? 'x' : 'y');
+      stepAxis(ax, -1);
+    }
+  });
+
+  // Resize observer for crisp HiDPI redraw
+  const ro = new ResizeObserver(() => scheduleRender());
+  Object.values(views).forEach(v => ro.observe(v.vp));
+}
+
+async function init() {
+  Object.values(views).forEach(v => {
+    v.vp = document.getElementById('vp-' + v.id);
+    v.cv = document.getElementById('cv-' + v.id);
+    v.ctx = v.cv.getContext('2d');
+    v.tip = document.getElementById('tip-' + v.id);
+    bindViewportEvents(v);
+  });
+  bindControls();
+
+  try {
+    const [metaBytes, t1Bytes, lblBytes] = await Promise.all([
+      fetchGzipBytes('/assets/brain-atlas/slices-meta.json.gz'),
+      fetchGzipBytes('/assets/brain-atlas/t1-volume-160.raw.gz'),
+      fetchGzipBytes('/assets/brain-atlas/label-volume-160.raw.gz'),
+    ]);
+
+    const meta = JSON.parse(new TextDecoder().decode(metaBytes));
+    VOL_META = meta.volMeta;
+    TREE = meta.tree;
+    REGIONS = meta.regions;
+    t1Vol = t1Bytes;
+    lblVol = lblBytes;
+
+    [NX, NY, NZ] = VOL_META.dims;
+    [XMIN, YMIN, ZMIN] = VOL_META.min;
+    const [XMAX, YMAX, ZMAX] = VOL_META.max;
+    SX = XMAX - XMIN; SY = YMAX - YMIN; SZ = ZMAX - ZMIN;
+    STEP = VOL_META.step || (SX / (NX - 1));
+
+    document.getElementById('sl-x').max = String(NX - 1);
+    document.getElementById('sl-y').max = String(NY - 1);
+    document.getElementById('sl-z').max = String(NZ - 1);
+    document.getElementById('total-count').textContent = String(REGIONS.length);
+
+    REGIONS.forEach(r => {
+      byId[r.id] = r;
+      byIdx[r.idx] = r;
+      if (!byBranch[r.branch]) byBranch[r.branch] = [];
+      byBranch[r.branch].push(r);
+    });
+
+    buildTree();
+
+    // Check if navigated from 3D brain-atlas.html with ?sync=1
+    const params = new URLSearchParams(window.location.search);
+    const synced = params.get('sync') === '1' ? loadBrainSyncState() : null;
+    if (synced && Array.isArray(synced.selectedIds) && synced.selectedIds.length > 0) {
+      selectedSet.clear();
+      synced.selectedIds.forEach(id => { if (byId[id]) selectedSet.add(id); });
+      if (synced.customColors && typeof synced.customColors === 'object') {
+        Object.assign(customColors, synced.customColors);
+      }
+      if (Array.isArray(synced.sliceIdx) && synced.sliceIdx.length === 3) {
+        sliceIdx = synced.sliceIdx.map((n, i) => Math.max(0, Math.min([NX, NY, NZ][i] - 1, Math.round(n))));
+      }
+      colorMode = synced.colorMode === 'lobe' ? 'lobe' : 'region';
+      document.getElementById('cm-lobe').classList.toggle('active', colorMode === 'lobe');
+      document.getElementById('cm-region').classList.toggle('active', colorMode === 'region');
+      rebuildColorLuts();
+      syncTreeCheckboxes();
+      renderAllViews();
+    } else {
+      // Default to Classic 2D Anatomy overview (reference-image style!)
+      window.preset('classic_2d');
+    }
+
+    setActivePane('ax');
+    document.getElementById('loading').classList.add('hidden');
+  } catch (err) {
+    document.getElementById('loading-msg').textContent = '加载失败：' + err.message;
+    console.error(err);
+  }
+}
+
+init();
+</script>
+</body>
+</html>
