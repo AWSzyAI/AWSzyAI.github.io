@@ -69,7 +69,7 @@
 - **2026-12-10 新增 1×3 二维三视角脑区切片页（`brain-slices.html`）**：
   - 由 `scripts/build-brain-slices-assets.py` 基于同一 AC–PC 160³ 正交网格生成轻量体素分割资产 `assets/brain-atlas/label-volume-160.raw.gz`（120.9 KB，覆盖 109 个体素化结构）与 `assets/brain-atlas/slices-meta.json.gz`（7.9 KB，含 114 结构元信息、解剖树及 5 个微核团锚点球坐标），并直接复用现有 `assets/brain-atlas/t1-volume-160.raw.gz`（零额外 T1 负载）。
   - 共享模块 `assets/brain-atlas/brain-common.js` 提供神经科学中英文/缩写别名字典（支持「压后皮层」「豆状核」「岛叶」「扣带回」「RSC」「dmPFC」等检索，3D 与 2D 页面共用）、大叶经典配色与细分区原色切换、内置脑区配方（经典解剖、深核微核团、DMN、三网络、视觉全通路）及 `localStorage` 双向状态同步（支持同步已选脑区、切片坐标与自定义配方配色）。
-  - 页面横向 1×3 并排展示**轴位（Axial · Z）｜矢状位（Sagittal · X）｜冠状位（Coronal · Y）**（窄屏自动堆叠），支持三视图十字准星点击联动、滚轮/滑块逐层翻页、缩放/右键拖移/重置、勾选脑区实时半透明彩色掩膜 + 轮廓边界 + 防重叠中英文标签 + 悬停解剖拾取，以及与 `brain-atlas.html` 3D 融合台和首页的双向无缝切换。
+  - 页面横向 1×3 并排展示**轴位（Axial · Z）｜矢状位（Sagittal · X）｜冠状位（Coronal · Y）**（窄屏自动堆叠），支持三视图十字准星点击联动、滚轮/滑块逐层翻页、缩放/右键拖移/重置、勾选脑区实时半透明彩色掩膜 + 轮廓边界 + 防重叠中英文标签 + 悬停解剖拾取，以及与 `brain-atlas.html` 3D 融合台和首页的双向无缝切换；`brain-slices.html` 与 `brain-atlas.html` 均已加入流式下载进度条（MB/速度/阶段提示）、Gzip 魔数保护、模块启动看门狗与 `file://` 打开提示/重试按钮。
 - **脱敏检查**：公开仓库不含医院名称、原始 DICOM 编号或本地磁盘路径。
 
 ### 2026-11-18 脑机交互原型：实物照片 + 原动画
