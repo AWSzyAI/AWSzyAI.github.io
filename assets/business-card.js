@@ -48,7 +48,7 @@
     const background = card.querySelector('[data-qr-background]');
     const modules = card.querySelector('[data-qr-modules]');
     if (!background || !modules) return;
-    background.setAttribute('fill', theme === 'forest' ? 'none' : '#ffffff');
+    background.setAttribute('fill', 'none');
     modules.setAttribute('fill', theme === 'forest' ? palettes.forest.ink : '#153d34');
   }
 
@@ -122,7 +122,7 @@
       const viewBox = (root.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
       if (viewBox.length !== 4 || !viewBox.every(Number.isFinite) || viewBox[2] <= 0 || viewBox[2] !== viewBox[3]) throw new Error('Invalid QR dimensions');
       const group = document.createElementNS(SVG_NS, 'g');
-      group.setAttribute('transform', `translate(718 353) scale(${122 / viewBox[2]}) translate(${-viewBox[0]} ${-viewBox[1]})`);
+      group.setAttribute('transform', `translate(291.3 79.8) scale(${113.4 / viewBox[2]}) translate(${-viewBox[0]} ${-viewBox[1]})`);
       group.setAttribute('shape-rendering', 'crispEdges');
       const background = document.createElementNS(SVG_NS, 'rect');
       background.setAttribute('x', viewBox[0]);
