@@ -14,6 +14,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#060A10;color:#E2E8F0;
 #topbar{position:fixed;left:16px;top:14px;display:flex;align-items:center;gap:10px;z-index:20}
 .home-link{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;background:#0F172Ae6;border:1px solid #243244;color:#E2E8F0;text-decoration:none;font-size:12px;backdrop-filter:blur(10px);transition:border-color .15s,background .15s}
 .home-link:hover{background:#1E293B;border-color:#58A6FF;color:#fff}
+.home-link.primary{background:#16324Fe6;border-color:#38BDF8;color:#E0F2FE;font-weight:500}
+.home-link.primary:hover{background:#1F4A75;color:#fff}
 #panel-toggle{display:none;padding:6px 10px;border-radius:8px;background:#0F172Ae6;border:1px solid #243244;color:#E2E8F0;font-size:12px;cursor:pointer}
 #panel{position:fixed;left:16px;top:52px;width:365px;max-height:calc(100vh - 68px);display:flex;flex-direction:column;background:#0F172Aee;backdrop-filter:blur(10px);border:1px solid #243244;border-radius:12px;padding:14px 16px;z-index:10;box-shadow:0 16px 40px rgba(0,0,0,0.5)}
 h1{margin:0 0 3px;font-size:16px;color:#F8FAFC}
@@ -66,6 +68,7 @@ details[open]>summary>.arrow{transform:rotate(90deg)}
 <div id="wrap"></div>
 <div id="topbar">
   <a class="home-link" href="/">← 返回主页</a>
+  <a class="home-link primary" id="link-2d" href="/brain-slices.html?sync=1">▦ 1×3 二维切片视图</a>
   <button id="panel-toggle" type="button">控制面板</button>
 </div>
 <div id="hint">单击选中脑区 · 双击聚焦特写 · Shift+左键拖切片 / Shift+滚轮微调 / 双击切片三面交汇 · 支持拖入 JSON 配方</div>
@@ -114,7 +117,7 @@ details[open]>summary>.arrow{transform:rotate(90deg)}
       <div id="recipe-msg" style="margin-top:5px;font-size:10.5px;color:#94A3B8;line-height:1.35">支持按中文名、英文名或 ID 匹配脑区，并可自定义颜色/透明度/视角/切片。</div>
     </div>
   </details>
-  <input id="search" type="text" placeholder="搜索：压后皮层 / RSC / dmPFC / 角回 / BA29 / V1 / NAc...">
+  <input id="search" type="text" placeholder="搜脑区/别名：压后皮层 / RSC / dmPFC / 豆状核 / 岛叶 / BA29 / V1 / NAc...">
   <div id="tree"></div>
 </div>
 <div id="pick"><h3 id="p-cn"></h3><div class="en" id="p-en"></div><div class="v" id="p-vol"></div></div>
@@ -125,6 +128,7 @@ details[open]>summary>.arrow{transform:rotate(90deg)}
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { getRegionAliases, saveBrainSyncState, loadBrainSyncState } from '/assets/brain-atlas/brain-common.js';
 
 document.getElementById('panel-toggle').onclick = () => {
   document.getElementById('panel').classList.toggle('collapsed');
@@ -169,6 +173,32 @@ const branchChks = {}, topChks = {}, allDetails = [];
 let shellMesh = null, sMat = null, lastHi = null;
 let volData = null, pSag = null, pCor = null, pAx = null;
 let NX = 160, NY = 160, NZ = 160, XMIN = -111.3, YMIN = -111.3, ZMIN = -111.3, SX = 222.6, SY = 222.6, SZ = 222.6;
+
+function saveCurrentStateFor2D() {
+  if (!MESHES.length) return;
+  const selectedIds = MESHES.filter(m => byId[m.id] && byId[m.id].visible).map(m => m.id);
+  const sx = parseInt(document.getElementById('sl-x').value, 10);
+  const sy = parseInt(document.getElementById('sl-y').value, 10);
+  const sz = parseInt(document.getElementById('sl-z').value, 10);
+  const customColors = {};
+  MESHES.forEach(m => {
+    const mesh = byId[m.id];
+    if (!mesh) return;
+    const curHex = '#' + mesh.material.color.getHexString().toLowerCase();
+    const defHex = String(m.color || '').toLowerCase();
+    if (defHex && curHex !== defHex) {
+      customColors[m.id] = curHex;
+    }
+  });
+  saveBrainSyncState({
+    selectedIds,
+    customColors,
+    sliceIdx: [isNaN(sx) ? 80 : sx, isNaN(sy) ? 80 : sy, isNaN(sz) ? 80 : sz],
+    focusedId: lastHi ? lastHi.userData.id : null,
+    colorMode: 'region',
+  });
+}
+document.getElementById('link-2d').onclick = () => saveCurrentStateFor2D();
 
 function syncAllParents(){
   Object.values(branchChks).forEach(({chk, ids}) => {
@@ -353,73 +383,7 @@ async function init() {
       byBranch[item.branch].push(item);
     });
 
-// Comprehensive Neuroscience Alias Dictionary (DKT anatomical <-> Functional / Brodmann / Network names)
-const REGION_ALIASES = [
-  ['isthmuscingulate', '压后皮层 rsc retrosplenial ba29 ba30 扣带峡部 场景建设 dmn dmn-p'],
-  ['posteriorcingulate', '后扣带皮层 pcc ba23 ba31 默认模式网络 dmn dmn-p'],
-  ['precuneus', '楔前叶 ba7 图式记忆 全局视角 默认模式网络 dmn dmn-p'],
-  ['medialorbitofrontal', '腹内侧前额叶 vmpfc 喙内侧前额叶 rmpfc mpfc ba10 ba11 自我评价 价值中心 内侧眶额叶 dmn dmn-a'],
-  ['lateralorbitofrontal', '外侧眶额叶 lofc ofc ba47 逆转学习 眶额叶'],
-  ['rostralanteriorcingulate', '吻侧前扣带回 膝下扣带回 racc sgacc pgacc acc ba24 ba25 ba32 前扣带回 dmn dmn-a'],
-  ['caudalanteriorcingulate', '背侧前扣带回 dacc mcc acc ba24 ba32 突显网络 sn 定向注意力'],
-  ['superiorfrontal', '背内侧前额叶 dmpfc mpfc 额上回内侧 额上后回 psfg sma 辅助运动区 ba8 ba9 ba10 dmn dmn-a'],
-  ['rostralmiddlefrontal', '背外侧前额叶 dlpfc ba46 ba9 ba10 中央执行网络 额顶网络 cen fpn'],
-  ['caudalmiddlefrontal', '背外侧前额叶 dlpfc fef 额叶眼动区 ba6 ba8 ba9 cen fpn'],
-  ['parsopercularis', '腹外侧前额叶 vlpfc broca 布罗卡区 ba44 额下回 抑制性动作控制'],
-  ['parstriangularis', '腹外侧前额叶 vlpfc broca 布罗卡区 ba45 额下回'],
-  ['parsorbitalis', '腹外侧前额叶 vlpfc ba47 额下回'],
-  ['inferiorparietal', '角回 ag 顶下小叶 ipl ba39 ba40 情景模拟 情景记忆 额顶网络 fpn cen dmn dmn-p'],
-  ['supramarginal', '缘上回 smg 顶下小叶 ipl ba40 wernicke 韦尼克区'],
-  ['superiorparietal', '后顶叶区 ppc 顶上小叶 spl ba7 中央执行网络 cen fpn'],
-  ['insula', '前脑岛 后脑岛 脑岛 aic pi insula 突显网络 sn 痛觉 内感受'],
-  ['hippocampus', '海马 前海马 后海马 ahc dhp mtl 内侧颞叶 papez dmn dmn-v 记忆'],
-  ['parahippocampal', '海马旁回 海马旁皮质 phc mtl 内侧颞叶 dmn dmn-v 场景'],
-  ['entorhinal', '内嗅皮层 ec prc 嗅周皮质 mtl 内侧颞叶 网格细胞 dmn dmn-v'],
-  ['amygdala', '杏仁核 基底外侧杏仁核 bla 中央杏仁核 cea 恐惧 情绪 边缘系统'],
-  ['accumbens', '伏隔核 nac 腹侧纹状体 奖赏中心 多巴胺'],
-  ['caudate', '尾状核 dc 背侧纹状体 纹状体 基底节'],
-  ['putamen', '壳核 dcp 背侧纹状体 纹状体 基底节'],
-  ['pallidum', '苍白球 gp gpe gpi 基底节'],
-  ['thalamus', '丘脑 感觉中继站 间脑'],
-  ['precentral', '初级运动皮层 m1 中央前回 ba4 躯体运动网络 smn'],
-  ['postcentral', '初级体感皮层 s1 躯体感觉皮层 中央后回 ba1 ba2 ba3 躯体运动网络 smn'],
-  ['pericalcarine', '初级视觉皮层 v1 距状沟 纹状皮层 ba17 视觉网络'],
-  ['cuneus', '楔叶 v2 v3 视觉皮层 ba18 ba19'],
-  ['lingual', '舌回 lg 视觉皮层 ba18 ba19'],
-  ['fusiform', '梭状回 ffa 面孔识别区 ba37'],
-  ['transversetemporal', '初级听觉皮层 a1 颞横回 heschl ba41 ba42'],
-  ['superiortemporal', '颞上回 stg wernicke 韦尼克区 ba22 听觉语言'],
-  ['middletemporal', '颞中回 mtg ba21 语义记忆'],
-  ['inferiortemporal', '颞下回 itg ba20 物体识别'],
-  ['temporalpole', '颞极 tp ba38 语义记忆 概念表征'],
-  ['pineal', '松果体 褪黑素 昼夜节律 epiphysis'],
-  ['pituitary', '垂体 垂体柄 脑垂体 hypophysis 内分泌'],
-  ['hypothalamus', '下丘脑 体温 睡眠 节律 自主神经'],
-  ['mammillary', '乳头体 papez 记忆环路'],
-  ['fornix', '穹窿 前联合 papez 海马输出'],
-  ['scn', '视交叉上核 scn 生物钟 主起搏器'],
-  ['lgn', '外侧膝状体 外膝体 lgn 视觉中继'],
-  ['mgn', '内侧膝状体 内膝体 mgn 听觉中继'],
-  ['vta', '腹侧被盖区 vta 多巴胺 奖赏通路'],
-  ['gi', '巨细胞网状核 gi 脑干 延髓 运动起始'],
-  ['retina', '视网膜 间脑发生 视觉通路'],
-  ['eyeball', '眼球 玻璃体 眼睛'],
-  ['optic', '视神经 视交叉 视束 视觉通路'],
-  ['brain-stem', '脑干 中脑 脑桥 延髓'],
-  ['cerebellum', '小脑 运动协调'],
-  ['cc_', '胼胝体 左右半球连合纤维 corpus callosum'],
-  ['ventricle', '脑室 侧脑室 第三脑室 第四脑室 脑脊液 csf']
-];
-function getRegionAliases(item){
-  const key = (item.en + ' ' + item.cn).toLowerCase();
-  const hits = [];
-  REGION_ALIASES.forEach(([k, al]) => { if(key.includes(k)) hits.push(al); });
-  if(item.hemi === 'L') hits.push('左 left lh');
-  if(item.hemi === 'R') hits.push('右 right rh');
-  return hits.join(' ');
-}
-
-    // Build Hierarchical Tree UI
+    // Build Hierarchical Tree UI (uses shared getRegionAliases from brain-common.js)
     const treeEl = document.getElementById('tree');
     TREE.forEach(top => {
       const d1 = document.createElement('details'); d1.className = 'lvl1'; if(top.open) d1.open = true;
@@ -623,8 +587,34 @@ function getRegionAliases(item){
     });
 
     document.getElementById('sl-status').textContent = '160³ 实测 T1 就绪';
-    preset('deep');
-    snapSlicesToRAS([0, 0, 0]);
+    const params = new URLSearchParams(window.location.search);
+    const synced = params.get('sync') === '1' ? loadBrainSyncState() : null;
+    if (synced && Array.isArray(synced.selectedIds)) {
+      const sel = new Set(synced.selectedIds);
+      MESHES.forEach(m => {
+        const on = sel.has(m.id);
+        byId[m.id].visible = on;
+        if (chks[m.id]) chks[m.id].checked = on;
+        if (synced.customColors && synced.customColors[m.id]) {
+          byId[m.id].material.color.set(synced.customColors[m.id]);
+          if (m.isAnchor) byId[m.id].material.emissive.set(synced.customColors[m.id]);
+          byId[m.id].material.needsUpdate = true;
+        }
+      });
+      syncAllParents();
+      if (Array.isArray(synced.sliceIdx) && synced.sliceIdx.length === 3) {
+        const [ix, iy, iz] = synced.sliceIdx.map((n, i) => Math.max(0, Math.min([NX, NY, NZ][i] - 1, Math.round(n))));
+        document.getElementById('sl-x').value = ix;
+        document.getElementById('sl-y').value = iy;
+        document.getElementById('sl-z').value = iz;
+        updateSag(ix); updateCor(iy); updateAx(iz);
+      } else {
+        snapSlicesToRAS([0, 0, 0]);
+      }
+    } else {
+      preset('deep');
+      snapSlicesToRAS([0, 0, 0]);
+    }
     updateCameraCenter();
     document.getElementById('loading').classList.add('hidden');
   } catch (err) {
