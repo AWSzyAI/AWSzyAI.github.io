@@ -14,6 +14,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#060A10;color:#E2E8F0;
 #topbar{position:fixed;left:16px;top:14px;display:flex;align-items:center;gap:10px;z-index:20}
 .home-link{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;background:#0F172Ae6;border:1px solid #243244;color:#E2E8F0;text-decoration:none;font-size:12px;backdrop-filter:blur(10px);transition:border-color .15s,background .15s}
 .home-link:hover{background:#1E293B;border-color:#58A6FF;color:#fff}
+.home-link.primary{background:#16324Fe6;border-color:#38BDF8;color:#E0F2FE;font-weight:500}
+.home-link.primary:hover{background:#1F4A75;color:#fff}
 #panel-toggle{display:none;padding:6px 10px;border-radius:8px;background:#0F172Ae6;border:1px solid #243244;color:#E2E8F0;font-size:12px;cursor:pointer}
 #panel{position:fixed;left:16px;top:52px;width:365px;max-height:calc(100vh - 68px);display:flex;flex-direction:column;background:#0F172Aee;backdrop-filter:blur(10px);border:1px solid #243244;border-radius:12px;padding:14px 16px;z-index:10;box-shadow:0 16px 40px rgba(0,0,0,0.5)}
 h1{margin:0 0 3px;font-size:16px;color:#F8FAFC}
@@ -66,6 +68,7 @@ details[open]>summary>.arrow{transform:rotate(90deg)}
 <div id="wrap"></div>
 <div id="topbar">
   <a class="home-link" href="/">← 返回主页</a>
+  <a class="home-link primary" id="link-2d" href="/brain-slices.html?sync=1">▦ 1×3 二维切片视图</a>
   <button id="panel-toggle" type="button">控制面板</button>
 </div>
 <div id="hint">Shift+左键拖切片 / Shift+滚轮微调 / 双击切片任意点三面交汇 · 点左侧脑区自动切到中心</div>
@@ -93,7 +96,7 @@ details[open]>summary>.arrow{transform:rotate(90deg)}
     <div class="row-op"><span>切片不透明度</span><input type="range" id="sl-op" min="0.15" max="1" step="0.05" value="0.88" style="width:175px;accent-color:#FBBF24"></div>
   </div>
 
-  <input id="search" type="text" placeholder="搜索：视交叉上核 / 外膝体 / 内膝体 / 海马 / 垂体...">
+  <input id="search" type="text" placeholder="搜脑区/别名：豆状核 / 岛叶 / 扣带回 / RSC / 海马 / 垂体...">
   <div id="tree"></div>
 </div>
 <div id="pick"><h3 id="p-cn"></h3><div class="en" id="p-en"></div><div class="v" id="p-vol"></div></div>
@@ -104,6 +107,7 @@ details[open]>summary>.arrow{transform:rotate(90deg)}
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { getRegionAliases, saveBrainSyncState, loadBrainSyncState } from '/assets/brain-atlas/brain-common.js';
 
 document.getElementById('panel-toggle').onclick = () => {
   document.getElementById('panel').classList.toggle('collapsed');
@@ -141,11 +145,26 @@ const l1 = new THREE.DirectionalLight(0xffffff, 1.1); l1.position.set(220, 180, 
 const l2 = new THREE.DirectionalLight(0x77aaff, 0.55); l2.position.set(-220, -180, -140); scene.add(l2);
 
 let MESHES = [], SHELL = null, TREE = [], VOL_META = null;
-const meshList = [], byId = {}, chks = {}, byBranch = {}, leafRows = [];
+const meshList = [], byId = {}, chks = {}, byBranch = {}, leafRows = [], allDetails = [];
 const branchChks = {}, topChks = {};
 let shellMesh = null, lastHi = null;
 let volData = null, pSag = null, pCor = null, pAx = null;
 let NX = 160, NY = 160, NZ = 160, XMIN = -111.3, YMIN = -111.3, ZMIN = -111.3, SX = 222.6, SY = 222.6, SZ = 222.6;
+
+function saveCurrentStateFor2D() {
+  if (!MESHES.length) return;
+  const selectedIds = MESHES.filter(m => byId[m.id] && byId[m.id].visible).map(m => m.id);
+  const sx = parseInt(document.getElementById('sl-x').value, 10);
+  const sy = parseInt(document.getElementById('sl-y').value, 10);
+  const sz = parseInt(document.getElementById('sl-z').value, 10);
+  saveBrainSyncState({
+    selectedIds,
+    sliceIdx: [isNaN(sx) ? 80 : sx, isNaN(sy) ? 80 : sy, isNaN(sz) ? 80 : sz],
+    focusedId: lastHi ? lastHi.userData.id : null,
+    colorMode: 'region',
+  });
+}
+document.getElementById('link-2d').onclick = () => saveCurrentStateFor2D();
 
 function syncAllParents(){
   Object.values(branchChks).forEach(({chk, ids}) => {
@@ -330,6 +349,7 @@ async function init() {
     const treeEl = document.getElementById('tree');
     TREE.forEach(top => {
       const d1 = document.createElement('details'); d1.className = 'lvl1'; if(top.open) d1.open = true;
+      allDetails.push(d1);
       const topIds = [];
       top.children.forEach(ch => (byBranch[ch.id] || []).forEach(it => topIds.push(it.id)));
 
@@ -347,6 +367,7 @@ async function init() {
         const items = byBranch[ch.id] || [];
         if(!items.length) return;
         const d2 = document.createElement('details'); d2.className = 'lvl2'; if(ch.open) d2.open = true;
+        allDetails.push(d2);
         const ids = items.map(it => it.id);
         const s2 = document.createElement('summary');
         s2.innerHTML = `<span class="arrow">▸</span><input type="checkbox" checked onclick="event.stopPropagation()"><span>${ch.label}</span><span class="cnt">${items.length}</span>`;
@@ -361,7 +382,8 @@ async function init() {
         const box = document.createElement('div'); box.className = 'leaves';
         items.forEach(item => {
           const row = document.createElement('div'); row.className = 'leaf';
-          row.dataset.q = (item.cn + ' ' + item.en + ' ' + ch.label + ' ' + top.label).toLowerCase();
+          item.aliases = getRegionAliases(item);
+          row.dataset.q = (item.cn + ' ' + item.en + ' ' + item.aliases + ' ' + (item.note || '') + ' ' + ch.label + ' ' + top.label).toLowerCase();
           const vtxt = item.isAnchor ? '锚点' : `${item.vol.toFixed(2)} mL`;
           row.innerHTML = `<div class="leaf-l"><input type="checkbox" ${item.defOn?'checked':''}><span class="dot" style="background:${item.color}"></span><span class="leaf-name" title="${item.cn} (${item.en})">${item.cn}</span></div><span class="vol">${vtxt}</span>`;
           const chk = row.querySelector('input');
@@ -384,11 +406,21 @@ async function init() {
     };
 
     document.getElementById('search').oninput = e => {
-      const q = e.target.value.trim().toLowerCase();
+      const raw = e.target.value.trim().toLowerCase();
+      const toks = raw ? raw.split(/[\s,，、/+]+/).filter(Boolean) : [];
+      const d1Hits = new Set(), d2Hits = new Set();
       leafRows.forEach(({row, d1, d2}) => {
-        const hit = !q || row.dataset.q.includes(q);
+        const hit = !toks.length || toks.every(t => row.dataset.q.includes(t));
         row.style.display = hit ? 'flex' : 'none';
-        if(q && hit){ d1.open = true; d2.open = true; }
+        if(hit){ d1Hits.add(d1); d2Hits.add(d2); }
+      });
+      allDetails.forEach(d => {
+        if(!toks.length){ d.style.display = ''; }
+        else {
+          const show = d1Hits.has(d) || d2Hits.has(d);
+          d.style.display = show ? '' : 'none';
+          if(show) d.open = true;
+        }
       });
     };
 
@@ -507,8 +539,32 @@ async function init() {
     });
 
     document.getElementById('sl-status').textContent = '160³ 实测 T1 就绪';
-    preset('deep');
-    snapSlicesToRAS([0, 0, 0]);
+    const params = new URLSearchParams(window.location.search);
+    const synced = params.get('sync') === '1' ? loadBrainSyncState() : null;
+    if (synced && Array.isArray(synced.selectedIds)) {
+      const sel = new Set(synced.selectedIds);
+      MESHES.forEach(m => {
+        const on = sel.has(m.id);
+        byId[m.id].visible = on;
+        if (chks[m.id]) chks[m.id].checked = on;
+        if (synced.customColors && synced.customColors[m.id]) {
+          byId[m.id].material.color.set(synced.customColors[m.id]);
+        }
+      });
+      syncAllParents();
+      if (Array.isArray(synced.sliceIdx) && synced.sliceIdx.length === 3) {
+        const [ix, iy, iz] = synced.sliceIdx.map((n, i) => Math.max(0, Math.min([NX, NY, NZ][i] - 1, Math.round(n))));
+        document.getElementById('sl-x').value = ix;
+        document.getElementById('sl-y').value = iy;
+        document.getElementById('sl-z').value = iz;
+        updateSag(ix); updateCor(iy); updateAx(iz);
+      } else {
+        snapSlicesToRAS([0, 0, 0]);
+      }
+    } else {
+      preset('deep');
+      snapSlicesToRAS([0, 0, 0]);
+    }
     document.getElementById('loading').classList.add('hidden');
   } catch (err) {
     document.getElementById('loading-msg').textContent = '加载失败：' + err.message;
