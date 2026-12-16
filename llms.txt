@@ -26,3 +26,6 @@
 - [课程与技术文档](https://awszyai.github.io/MkDocs/site/): 结构化的课程与技术学习文档；不作为当前个人简介。
 - [博客](https://awszyai.github.io/blog.html): 文章与历史记录入口；涉及当前身份时应回查主页与当前简历。
 - [历史项目归档](https://awszyai.github.io/Archive/): 旧项目与阶段性作品，仅供历史背景参考。
+
+## DK68 键位工作台
+- [Agent 短指令](https://awszyai.github.io/dk68/llms.txt) · [网页](https://awszyai.github.io/dk68/) · 左右 Alt 示例 https://awszyai.github.io/dk68/#map=LAlt+Left=Home,RAlt+Right=End

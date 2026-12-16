@@ -594,3 +594,8 @@ https://awszyai.github.io/?deploy=<commit>
 - 意识状态：a 多模态采集（缩小的 Apple Watch + Fz/Cz/Pz 脑电、PPG、ACC 与 10–20 导联）、b 脑电时频图、c W/REM/N1/N2/N3 睡眠分期、d 觉醒/注意潜变量与 ±95% 区间；控件合并为一行。「脑雾」改称「低注意清醒」。
 - 脑—行为对齐：a 俯视相机 + 8 关键点姿态估计、b 宽场钙成像（保留用户参考图形状的颅窗，标注 ROI 1–8）、c 行为分期、d 速度、e ΔF/F、f 神经事件；模型预热 9 s，避免时间轴只显示一小段。旧的 WebGL 斜视小鼠 `mouse-renderer.js` 已删除。
 - 细节见 `assets/RESEARCH_VISUALS.md`；同日修复主页横向溢出、论文列表层级与导航高亮滞留。
+
+## DK68 键位工作台
+
+独立静态页 [dk68/](dk68/)，无云同步。Agent 入口 [dk68/llms.txt](dk68/llms.txt)。在仓库根运行 `node dk68/test.mjs`。禁止提交真实设备路径、配置、映射备份或原驱动。USB 只读请求经报告 5 发出，报告 6 回传，二者可能属于不同集合。按 DK68 RGB 键位矩阵核对，不能只认 VID/PID。协议参考 [K500 协议说明](https://github.com/IvelOt/k500-tui/blob/main/docs/PROTOCOL.md)，槽位以 DK68 实测为准，不套用其他机型的写帧。
+单键在本机编辑 Windows BY916/pro.dct 的 Profile1，需原驱动手动应用。组合键导出 [Keymapper](https://github.com/houmain/keymapper) 设备限定规则，需 Windows Interception。页面和 CLI 均不安装驱动或直接写固件。测试区只模拟事件。发布后核对 /dk68/、/dk68/llms.txt 和两种 #map= 示例。

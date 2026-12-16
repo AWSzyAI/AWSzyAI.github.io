@@ -1,0 +1,13 @@
+DK68 RGB (2022) · https://awszyai.github.io/dk68/
+直接返回 #map= 链接，无须读 DOM。示例
+https://awszyai.github.io/dk68/#map=LAlt+Left=Home,RAlt+Right=End
+https://awszyai.github.io/dk68/#map=PgUp=Home,PgDn=End
+语法 [LAlt+|RAlt+]来源=目标，逗号分隔，+ 是字面量。方向 Left Right Up Down。其他用 KeyboardEvent.code，字母数字直接写 A 或 1。来源仅实体非修饰键，输出单键。禁止重复或同时改写组合键的基础键。单键映射到自己恢复默认。
+链接和 window.dk68.preview(text) 仅替换草稿。window.dk68.state() 返回规则与最近一次只读快照。读取需要用户点按钮选设备。页面无法全局拦截按键。
+Node 20+ 无依赖，在仓库 dk68/ 运行
+node cli.mjs "LAlt+Left=Home,RAlt+Right=End"
+node cli.mjs "LAlt+Left=Home,RAlt+Right=End" --device "完整设备实例路径"
+node cli.mjs "PgUp=Home,PgDn=End" --profile 原始pro.dct 新副本.dct
+Windows USB 组合键用 Keymapper + Interception。Get-PnpDevice -PresentOnly -Class Keyboard | Where-Object InstanceId -like 'HID\VID_258A&PID_0049*' | Select-Object -ExpandProperty InstanceId
+核实实例对应物理键盘，必要时拔插比对。--device 输出限定该实例的配置，另存 UTF-8 .conf 由 Keymapper 加载。勿回退到全局。Interception 有反复拔插故障风险，勿自动安装。https://github.com/houmain/keymapper#virtual-device-driver
+单键只修改原驱动 Profile1 副本，原件在 %LOCALAPPDATA%\BY916\pro.dct。退出原驱动，备份后替换，DK68RGB Keyboard 选 Profile1 应用，再读取核对。勿上传文件。方案、配置导出和硬件生效须分开报告。
