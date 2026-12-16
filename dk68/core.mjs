@@ -5,7 +5,7 @@ export const mods=keys.filter(k=>/^(Control|Alt|Shift|Meta|Fn)/.test(k))
 export const vk={Escape:27,Backquote:192,Minus:189,Equal:187,Backspace:8,PageUp:33,Tab:9,BracketLeft:219,BracketRight:221,Backslash:220,Delete:46,PageDown:34,CapsLock:20,Semicolon:186,Quote:222,Enter:13,Comma:188,Period:190,Slash:191,Space:32,ArrowLeft:37,ArrowUp:38,ArrowRight:39,ArrowDown:40,Home:36,End:35,Insert:45}
 for(const k of keys)if(k.length===1)vk[k]=k.charCodeAt(0)
 for(let i=1;i<=12;i++)vk['F'+i]=111+i
-const usb='A B C D E F G H I J K L M N O P Q R S T U V W X Y Z 1 2 3 4 5 6 7 8 9 0 Enter Escape Backspace Tab Space Minus Equal BracketLeft BracketRight Backslash _ Semicolon Quote Backquote Comma Period Slash CapsLock F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12 PrintScreen ScrollLock Pause Insert Home PageUp Delete End PageDown ArrowRight ArrowLeft ArrowDown ArrowUp'.split(' ')
+export const usb='A B C D E F G H I J K L M N O P Q R S T U V W X Y Z 1 2 3 4 5 6 7 8 9 0 Enter Escape Backspace Tab Space Minus Equal BracketLeft BracketRight Backslash _ Semicolon Quote Backquote Comma Period Slash CapsLock F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12 PrintScreen ScrollLock Pause Insert Home PageUp Delete End PageDown ArrowRight ArrowLeft ArrowDown ArrowUp'.split(' ')
 export const example='LAlt+Left=Home,RAlt+Right=End'
 const names=new Map([...keys,...Object.keys(vk)].map(k=>[k.toLowerCase(),k]))
 for(const [k,v] of Object.entries({lalt:'AltLeft',ralt:'AltRight',left:'ArrowLeft',right:'ArrowRight',up:'ArrowUp',down:'ArrowDown',pgup:'PageUp',pgdn:'PageDown',esc:'Escape','左alt':'AltLeft','右alt':'AltRight','左':'ArrowLeft','右':'ArrowRight'}))names.set(k,v)
@@ -60,6 +60,9 @@ export function decode(data){
  return current
 }
 export async function readBoard(devices){
+ return withBoard(devices,async io=>decode(await io.read()))
+}
+export async function withBoard(devices,fn){
  const candidates=devices.filter(d=>d.vendorId===0x258a&&d.productId===0x49)
  const endpoint=(id,bits)=>{
   const matches=candidates.filter(d=>d.collections.some(c=>c.usagePage===0xff00&&c.featureReports.some(r=>r.reportId===id&&r.items.reduce((n,i)=>n+i.reportSize*i.reportCount,0)===bits)))
@@ -70,9 +73,19 @@ export async function readBoard(devices){
  const list=[...new Set([cmd,response])]
  try{
   for(const d of list)if(!d.opened)await d.open()
-  await cmd.sendFeatureReport(5,Uint8Array.of(132,212,0,0,0))
-  await new Promise(done=>setTimeout(done,160))
-  return decode(await response.receiveFeatureReport(6))
+  return await fn({
+   async read(){
+    await cmd.sendFeatureReport(5,Uint8Array.of(132,212,0,0,0))
+    await new Promise(done=>setTimeout(done,160))
+    const view=await response.receiveFeatureReport(6)
+    decode(view)
+    const bytes=new Uint8Array(view.buffer,view.byteOffset,view.byteLength)
+    return bytes.length===1032?bytes.slice():Uint8Array.of(6,...bytes)
+   },
+   async write(frame){
+    await response.sendFeatureReport(6,frame.slice(1))
+   }
+  })
  }finally{await Promise.allSettled(list.filter(d=>d.opened).map(d=>d.close()))}
 }
 

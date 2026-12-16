@@ -27,3 +27,39 @@ assert.ok(!tx.opened&&!rx.opened)
 await assert.rejects(readBoard([tx,rx,rx]))
 b[8+59*4]=0;assert.throws(()=>decode(b))
 console.log('DK68 checks passed')
+
+import {apply,verify} from './board.mjs'
+import {withBoard} from './core.mjs'
+const indices=[147,85,164,165,166,167,168,169,170,171,172,173,174,175,163,161,156,176,152,177,178,132,133,134,157,158,159,140,141,137,160,162,3,154,153,21,27,179,39,45,51,57,63,69,81,-1,10,16,22,28,34,40,46,52,58,64,-1,148,-1,-1,-1,35,-1,-1,-1,150,149,151]
+b[8+59*4]=32
+indices.forEach((r,i)=>{if(r>=132)b.set([2,0,0,r-132],8+4*slots[i])})
+b[11+4*161]=75
+b[11+4*162]=78
+const original=b.slice()
+let snapshot,writes=0
+const opts={save:record=>{snapshot=record},confirm:()=>true}
+rx.sendFeatureReport=async(id,data)=>{
+ assert.ok(snapshot)
+ assert.equal(id,6)
+ assert.equal(data.length,1031)
+ assert.deepEqual([...data.slice(0,7)],[4,212,0,64,0,0,0])
+ writes++
+ b.set(data.slice(7),8)
+}
+const run=(input,options=opts)=>withBoard([tx,rx],io=>apply(io,input,options))
+assert.equal((await run('PgUp=Home,PgDn=End')).status,'verified')
+assert.deepEqual([...b.keys()].filter(i=>b[i]!==original[i]),[655,659])
+assert.equal((await run('PgUp=Home')).status,'unchanged')
+await assert.rejects(run(example))
+await assert.rejects(run('PgUp=End',{...opts,confirm:()=>false}))
+assert.equal(writes,1)
+assert.equal((await run('',{...opts,restore:snapshot})).status,'verified')
+assert.deepEqual(original,b)
+assert.equal(writes,2)
+const fake={read:async()=>b.slice(),write:async()=>{}}
+await assert.rejects(apply(fake,'PgUp=Home',opts),/未能确认/)
+let reads=0
+await assert.rejects(apply({...fake,read:async()=>++reads===1?b:new Uint8Array(1032)},'PgUp=Home',opts),/未写入/)
+b[8+slots[15]*4+3]=31
+assert.throws(()=>verify(b))
+console.log('Write / undo / stale data / mismatch / cancellation checks passed')

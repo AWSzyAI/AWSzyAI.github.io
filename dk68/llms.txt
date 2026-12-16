@@ -1,13 +1,14 @@
-DK68 RGB (2022) · https://awszyai.github.io/dk68/
-直接返回 #map= 链接，无须读 DOM。示例
-https://awszyai.github.io/dk68/#map=LAlt+Left=Home,RAlt+Right=End
-https://awszyai.github.io/dk68/#map=PgUp=Home,PgDn=End
-语法 [LAlt+|RAlt+]来源=目标，逗号分隔，+ 是字面量。方向 Left Right Up Down。其他用 KeyboardEvent.code，字母数字直接写 A 或 1。来源仅实体非修饰键，输出单键。禁止重复或同时改写组合键的基础键。单键映射到自己恢复默认。
-链接和 window.dk68.preview(text) 仅替换草稿。window.dk68.state() 返回规则与最近一次只读快照。读取需要用户点按钮选设备。页面无法全局拦截按键。
-Node 20+ 无依赖，在仓库 dk68/ 运行
-node cli.mjs "LAlt+Left=Home,RAlt+Right=End"
-node cli.mjs "LAlt+Left=Home,RAlt+Right=End" --device "完整设备实例路径"
-node cli.mjs "PgUp=Home,PgDn=End" --profile 原始pro.dct 新副本.dct
-Windows USB 组合键用 Keymapper + Interception。Get-PnpDevice -PresentOnly -Class Keyboard | Where-Object InstanceId -like 'HID\VID_258A&PID_0049*' | Select-Object -ExpandProperty InstanceId
-核实实例对应物理键盘，必要时拔插比对。--device 输出限定该实例的配置，另存 UTF-8 .conf 由 Keymapper 加载。勿回退到全局。Interception 有反复拔插故障风险，勿自动安装。https://github.com/houmain/keymapper#virtual-device-driver
-单键只修改原驱动 Profile1 副本，原件在 %LOCALAPPDATA%\BY916\pro.dct。退出原驱动，备份后替换，DK68RGB Keyboard 选 Profile1 应用，再读取核对。勿上传文件。方案、配置导出和硬件生效须分开报告。
+DK68 RGB 0112 · USB only · https://awszyai.github.io/dk68/
+Windows (Node >=20 + PowerShell 7)，在 AWSzyAI.github.io 仓库根直接执行，无需原驱动。
+node dk68/cli.mjs --apply "PgUp=Home,PgDn=End"
+node dk68/cli.mjs --read
+node dk68/cli.mjs --undo
+只接一把目标有线 DK68，退出其他键盘配置软件，不要拔线。仅执行用户指定的规则。verified=键位表写入且完整读回一致，unchanged=已有相同映射，其他结果不可声称成功。备份在 %LOCALAPPDATA%\DK68-Web，撤销仅针对本机 CLI 上次改动。
+网页 Agent（用户先点读取键盘授权，写入有确认框）
+await window.dk68.apply("PgUp=Home,PgDn=End")
+window.dk68.state() 查看上次读取。window.dk68.preview(text) 和 #map= 链接仅预览，不会写入。撤销保存在同一浏览器。勿并行操作。
+规则用逗号分隔，物理键=目标。PgUp PgDn Left Right Up Down 或 KeyboardEvent.code，字母数字直接写 A 或 1。目标为普通键或 F1–F12。单键映射到自身恢复默认。不能覆盖特殊功能、修饰键、Fn 层或宏。
+组合触发示例 https://awszyai.github.io/dk68/#map=LAlt+Left=Home,RAlt+Right=End
+LAlt+Left=Home,RAlt+Right=End 只能用系统方案，不能直接写入板载。切勿改成无条件 Left=Home,Right=End。不要在未授权时安装系统驱动。
+node dk68/cli.mjs "LAlt+Left=Home,RAlt+Right=End" --device "完整设备实例路径"
+仅生成 Windows Keymapper 设备限定配置。Interception 有反复插拔故障风险。https://github.com/houmain/keymapper#virtual-device-driver

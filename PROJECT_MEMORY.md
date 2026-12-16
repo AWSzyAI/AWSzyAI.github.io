@@ -597,5 +597,5 @@ https://awszyai.github.io/?deploy=<commit>
 
 ## DK68 键位工作台
 
-独立静态页 [dk68/](dk68/)，无云同步。Agent 入口 [dk68/llms.txt](dk68/llms.txt)。在仓库根运行 `node dk68/test.mjs`。禁止提交真实设备路径、配置、映射备份或原驱动。USB 只读请求经报告 5 发出，报告 6 回传，二者可能属于不同集合。按 DK68 RGB 键位矩阵核对，不能只认 VID/PID。协议参考 [K500 协议说明](https://github.com/IvelOt/k500-tui/blob/main/docs/PROTOCOL.md)，槽位以 DK68 实测为准，不套用其他机型的写帧。
-单键在本机编辑 Windows BY916/pro.dct 的 Profile1，需原驱动手动应用。组合键导出 [Keymapper](https://github.com/houmain/keymapper) 设备限定规则，需 Windows Interception。页面和 CLI 均不安装驱动或直接写固件。测试区只模拟事件。发布后核对 /dk68/、/dk68/llms.txt 和两种 #map= 示例。
+独立静态页 [dk68/](dk68/)，无云同步。Agent 入口 [dk68/llms.txt](dk68/llms.txt)。在仓库根运行 `node dk68/test.mjs`。禁止提交真实设备路径、配置、映射备份或原驱动。USB 读取请求经报告 5 发出，报告 6 回传，二者可能属于不同集合。按 DK68 RGB 键位矩阵核对，不能只认 VID/PID。协议参考 [K500 协议说明](https://github.com/IvelOt/k500-tui/blob/main/docs/PROTOCOL.md)，槽位以 DK68 实测为准，不套用其他机型的写帧。
+单键经 WebHID 或 Node + PowerShell 7 直写 0112 版的普通键位。入口为 dk68/board.mjs，按实际键位表核对、保存逆向规则和摘要、写入并完整读回。CLI 用 node dk68/cli.mjs --apply "PgUp=Home,PgDn=End"，--read 核对，--undo 撤销。旧版配置文件路径仍可选。组合键导出 [Keymapper](https://github.com/houmain/keymapper) 设备限定规则，需 Windows Interception。页面和 CLI 均不安装驱动或直接写固件。测试区只模拟事件。发布后核对 /dk68/、/dk68/llms.txt 和两种 #map= 示例。

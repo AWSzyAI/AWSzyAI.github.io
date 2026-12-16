@@ -5,11 +5,11 @@
 <link rel="stylesheet" href="style.css"><link rel="alternate" type="text/plain" href="llms.txt" title="Agent instructions">
 <header><a href="/">ZIYAN SHI</a> / <b>DK68</b><span></span><a href="#agent">给 AI 的指令 ↘</a><a href="llms.txt">llms.txt ↗</a></header>
 <main>
-<section class="top"><div><small>黑吉蛇　/　DK68 RGB　·　USB</small><h1>键位工作台</h1></div><button id="read">读取键盘</button></section>
-<p id="status" role="status">当前为布局预览。用 Chrome 或 Edge 有线连接，可只读核对板载键位。</p>
+<section class="top"><div><small>黑吉蛇　/　DK68 RGB　·　USB</small><h1>键位工作台</h1></div><div class="line"><button class="light" id="read">读取键盘</button><button id="apply">写入键盘</button></div></section>
+<p id="status" role="status">DK68 RGB · 0112 版。请只接一把，使用 USB 有线模式和桌面 Chrome 或 Edge。写入前会显示实际差异。</p>
 <div class="pad"><div id="board" aria-label="DK68 物理键位"></div></div>
 <div class="legend"><span>原始键位</span><span>板载改键</span><span>方案涉及</span></div>
-<div id="current"></div>
+<div id="current"></div><div class="line"><button class="light" id="undo">撤销上次网页写入</button><span id="scope">仅单键可写入板载。写入时请勿拔线。</span></div>
 <section class="cols"><article>
 <h2>编辑映射</h2>
 <div class="fields"><label>修饰键<select id="mod"><option value="">无</option><option value="AltLeft">左 Alt</option><option value="AltRight">右 Alt</option></select></label>
@@ -22,17 +22,17 @@
 <section id="agent"><h2>给 AI 的指令 <a href="llms.txt">简明文档 ↗</a></h2>
 <p>直接粘贴规则，或让 Agent 生成带 #map= 的链接。载入仅替换草稿。</p>
 <div class="line"><input id="cmd" aria-label="映射指令" placeholder="LAlt+Left=Home,RAlt+Right=End"><button id="load">载入指令</button><button id="prompt" class="light">复制给 AI</button></div>
-<code>node cli.mjs "LAlt+Left=Home,RAlt+Right=End"</code>
+<p>Windows 上让 Agent 在网站仓库运行一条命令，自动备份、写入和读回。无需安装原驱动。</p><div class="line"><code id="one">node dk68/cli.mjs --apply "PgUp=Home,PgDn=End"</code><button id="copycli" class="light">复制命令</button></div>
 </section>
-<section><h2>落地到设备</h2>
-<details id="single"><summary>单键　·　生成 DK68 RGB 驱动配置</summary>
+<section><h2>其他方式</h2>
+<details id="single"><summary>兼容旧版　·　导出原驱动配置（可选）</summary>
 <p>仅适用于 Windows 版 DK68RGB Keyboard 的 Profile1。退出原驱动（包括托盘），先备份 <code>%LOCALAPPDATA%\BY916\pro.dct</code>，再选择原文件生成修改版。文件仅在浏览器内处理，可能含个人宏，请勿分享。</p>
 <div class="line"><button id="edit">备份并更新本机 pro.dct</button><button class="light" id="choose">选择 pro.dct 并生成副本</button></div><p>直接更新时，请选择 BY916 文件夹。页面先在原目录保存带时间戳的备份，核对无误后才会写入。仅生成副本时，请手动替换。</p><input hidden type="file" id="file" accept=".dct">
-<p>保存后打开原驱动，核对 Profile1 后点「应用」。再回本页读取键盘。恢复时换回备份并重新应用。网页不会直接写入固件。</p></details>
+<p>保存后打开原驱动，核对 Profile1 后点「应用」。再回本页读取键盘。恢复时换回备份并重新应用。这条旧版路径不会直接写入键盘。</p></details>
 <details id="system"><summary>组合键　·　导出 Windows Keymapper 配置</summary>
 <p>只对选定的有线设备实例生效。先确认方向键未在板载改写。需要 <a href="https://github.com/houmain/keymapper#virtual-device-driver">Keymapper 与 Interception</a>，后者有反复插拔导致设备失效的已知问题，未安装时请先评估。网页不会安装驱动。</p>
 <p>设备管理器 → 键盘 → HID 键盘设备 → 属性 → 详细信息 → 设备实例路径。拔插确认对应设备，再粘贴完整路径。换 USB 口后可能需重新生成。</p>
 <div class="line"><input id="device" autocomplete="off" aria-label="设备实例路径" placeholder="HID\VID_258A&amp;PID_0049&amp;MI_00\…"><button id="config">导出 .conf</button></div><p>在 Keymapper 中加载文件。规则由本机软件执行，停用配置即可撤销。</p></details>
 </section>
 <footer>DK68 RGB　·　所有处理均在本机完成 <a href="https://github.com/AWSzyAI/AWSzyAI.github.io/tree/main/dk68">源代码 ↗</a></footer>
-</main><output id="msg" role="status"></output><script type="module" src="app.mjs"></script></html>
+</main><output id="msg" role="status"></output><script type="module" src="app.mjs?v=2"></script></html>
